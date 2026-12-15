@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include <render/Camera.h>
 #include <render/Frustum.h>
 #include <render/PortalCamera.h>
@@ -45,6 +47,23 @@ TEST(FrustumTest, ExtractedPlaneNormalsAreUnitLength) {
         << "plane (" << p.x << ", " << p.y << ", " << p.z << ", " << p.w
         << ") not unit length";
   }
+}
+
+TEST(FrustumTest, SetPerspectiveTakesDegrees) {
+  // setPerspective(60, ...) must give a 60° vertical FOV. It used to feed the
+  // degrees straight into glm's radians API, which turned 60 into a ~160°
+  // fisheye with a flipped image.
+  Camera cam = makeForwardCamera();
+  EXPECT_NEAR(cam.projectionMatrix()[1][1], 1.0f / std::tan(glm::radians(30.0f)),
+              kEps);
+
+  const glm::mat4 vp = cam.projectionMatrix() * cam.viewMatrix();
+  const auto planes = Frustum::extractPlanes(vp);
+  // 20° above the view axis: inside a 60° (±30°) vertical FOV.
+  EXPECT_TRUE(Frustum::containsPoint(
+      planes, glm::vec3(0.0f, 10.0f * std::tan(glm::radians(20.0f)), -10.0f)));
+  // 45° above the view axis: outside it.
+  EXPECT_FALSE(Frustum::containsPoint(planes, glm::vec3(0.0f, 10.0f, -10.0f)));
 }
 
 TEST(FrustumTest, OriginIsInsideOwnFrustum) {

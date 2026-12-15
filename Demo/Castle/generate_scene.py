@@ -57,7 +57,14 @@ TEXTURE_DECL = {
 def rid(c, r):        return f"r{c}{r}"
 def centre(c, r):     return [c * ROOM_SPACING, 0.0, r * ROOM_SPACING]
 
-def plane(name, position, rotation, size, texture, physics=False):
+# Wall and ceiling textures are 64x128 (twice as tall as wide). A plane
+# repeats its texture every 2 units on both axes, which squashes them to
+# half height; stretching V by 2 keeps each tile 2 wide x 4 tall.
+TALL_TEXTURE_UV = [1.0, 0.5]
+
+
+def plane(name, position, rotation, size, texture, physics=False,
+          uv_scale=None):
     obj = {
         "type": "plane",
         "name": name,
@@ -71,6 +78,8 @@ def plane(name, position, rotation, size, texture, physics=False):
     }
     if rotation is not None:
         obj["rotation"] = rotation
+    if uv_scale is not None:
+        obj["uvScale"] = uv_scale
     return obj
 
 
@@ -87,24 +96,22 @@ def room_surfaces(room_id, col, row):
     # Ceiling @ y=ROOM_HEIGHT, flipped to -Y via Rx(180)
     objs.append(plane(f"{room_id}_ceiling",
                       [cx, ROOM_HEIGHT, cz],
-                      [180.0, 0.0, 0.0], HALF, ceil_tex))
+                      [180.0, 0.0, 0.0], HALF, ceil_tex,
+                      uv_scale=TALL_TEXTURE_UV))
     # Walls. All four surfaces are 16x16 squares fitting exactly.
-    #   N wall — +Z normal, at z=-HALF  → Rx(+90)
-    objs.append(plane(f"{room_id}_wall_N",
-                      [cx, HALF, cz - HALF],
-                      [90.0, 0.0, 0.0], HALF, wall_tex))
-    #   S wall — -Z normal, at z=+HALF  → Rx(-90)
-    objs.append(plane(f"{room_id}_wall_S",
-                      [cx, HALF, cz + HALF],
-                      [-90.0, 0.0, 0.0], HALF, wall_tex))
-    #   E wall — -X normal, at x=+HALF  → Rz(+90)
-    objs.append(plane(f"{room_id}_wall_E",
-                      [cx + HALF, HALF, cz],
-                      [0.0, 0.0, 90.0], HALF, wall_tex))
-    #   W wall — +X normal, at x=-HALF  → Rz(-90)
-    objs.append(plane(f"{room_id}_wall_W",
-                      [cx - HALF, HALF, cz],
-                      [0.0, 0.0, -90.0], HALF, wall_tex))
+    # The loader composes rotations as Rx * Ry * Rz, so [90, 0, c] first
+    # spins the plane by c about its normal, then stands it up. That keeps
+    # the plane's local Z (texture V) pointing down on every wall: textures
+    # stay upright and unmirrored as seen from inside the room. The normal
+    # ends up at (-sin c, 0, cos c).
+    for side, offset, yaw in (("N", [0.0, -HALF], 0.0),     # +Z normal
+                              ("S", [0.0,  HALF], 180.0),   # -Z normal
+                              ("E", [HALF,  0.0], 90.0),    # -X normal
+                              ("W", [-HALF, 0.0], -90.0)):  # +X normal
+        objs.append(plane(f"{room_id}_wall_{side}",
+                          [cx + offset[0], HALF, cz + offset[1]],
+                          [90.0, 0.0, yaw], HALF, wall_tex,
+                          uv_scale=TALL_TEXTURE_UV))
     return objs
 
 

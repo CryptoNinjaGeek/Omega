@@ -234,6 +234,12 @@ void PortalSceneLoader::parseObjects(const nlohmann::json& json, Scene* scene,
       input.size = size;
       input.mass = mass;
       input.name = name;
+      // Optional "uvScale": [u, v] — see input::ObjectGenerator::uvScale.
+      if (objJson.contains("uvScale") && objJson["uvScale"].is_array() &&
+          objJson["uvScale"].size() == 2) {
+        input.uvScale = glm::vec2(objJson["uvScale"][0].get<float>(),
+                                  objJson["uvScale"][1].get<float>());
+      }
       object = ObjectGenerator::plane(input);
     } else if (type == "container") {
       input::ObjectGenerator input;

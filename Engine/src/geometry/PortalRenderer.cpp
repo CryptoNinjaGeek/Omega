@@ -6,6 +6,7 @@
 #include <render/PortalFramebuffer.h>
 #include <render/PortalCamera.h>
 #include <render/PortalViewCamera.h>
+#include <algorithm>
 #include <render/Shader.h>
 #include <render/Texture.h>
 #include <system/Log.h>
@@ -138,6 +139,27 @@ void PortalRenderer::renderPortalView(std::shared_ptr<Portal> sourcePortal,
     return;
   }
 
+  // The portal surface samples this texture in screen space (portal.fs), so
+  // it must have the window's shape — not the fixed size the scene file
+  // asked for, which would be stretched to fit. Resolution is capped: every
+  // portal owns a framebuffer, and full Retina size (~30 MB each with depth)
+  // adds up fast across dozens of doors.
+  if (GLFWwindow* window = glfwGetCurrentContext()) {
+    int fbWidth = 0, fbHeight = 0;
+    glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+    if (fbWidth > 0 && fbHeight > 0) {
+      constexpr int kMaxPortalWidth = 1280;
+      if (fbWidth > kMaxPortalWidth) {
+        fbHeight = std::max(1, fbHeight * kMaxPortalWidth / fbWidth);
+        fbWidth = kMaxPortalWidth;
+      }
+      if (framebuffer->getWidth() != fbWidth ||
+          framebuffer->getHeight() != fbHeight) {
+        framebuffer->resize(fbWidth, fbHeight);
+      }
+    }
+  }
+
   // Bind portal framebuffer
   framebuffer->bind();
   // Clear the portal FBO to black with zero alpha so anything not covered
@@ -155,14 +177,13 @@ void PortalRenderer::renderPortalView(std::shared_ptr<Portal> sourcePortal,
   // Create temporary camera with portal view
   auto portalCamera = std::make_shared<PortalViewCamera>(playerCamera, portalView);
 
-  // Mirror the player camera's perspective onto the portal camera. We reuse
-  // the exact FOV/near/far the player is using (via the new accessors added
-  // in Phase 0.2) so that geometry seen through a portal matches the player's
-  // lens; only the aspect ratio is remapped to the framebuffer's dimensions.
+  // Use the player's exact projection (FOV, aspect, near/far). The portal
+  // surface looks this texture up by screen position, so a pixel here must
+  // land where the same ray hits the screen in the main view.
   portalCamera->setPerspective(
       playerCamera->fov(),
-      static_cast<float>(framebuffer->getWidth()),
-      static_cast<float>(framebuffer->getHeight()),
+      playerCamera->aspectRatio(),
+      1.0f,
       playerCamera->nearPlane(),
       playerCamera->farPlane());
 
@@ -315,6 +336,16 @@ void PortalRenderer::renderPortalSurface(std::shared_ptr<Portal> portal,
     glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
   } else {
     OMEGA_LOG_WARN("portal", "model uniform not found");
+  }
+
+  // portal.fs samples the portal texture at gl_FragCoord / screenSize, so it
+  // needs the size of the viewport this surface is being drawn into.
+  GLint viewport[4] = {0, 0, 1, 1};
+  glGetIntegerv(GL_VIEWPORT, viewport);
+  const GLint screenSizeLoc = glGetUniformLocation(currentProgram, "screenSize");
+  if (screenSizeLoc >= 0) {
+    glUniform2f(screenSizeLoc, static_cast<float>(viewport[2]),
+                static_cast<float>(viewport[3]));
   }
 
   // Phase 1.5: push mirror-overlay parameters from the Portal into the
@@ -707,21 +738,12 @@ void PortalRenderer::renderPortalViewRecursive(std::shared_ptr<Portal> portal,
   // Render portal view
   renderPortalView(portal, dest, scene, playerCamera, recursionDepth);
 
-  // Recursively render nested portals visible through this portal.
-  for (auto& nestedPortal : portals_) {
-    // Skip source and destination portals
-    if (nestedPortal == portal || nestedPortal == dest) {
-      continue;
-    }
-
-    // Create a temporary portal camera for visibility checks
-    glm::mat4 portalView = PortalCamera::calculatePortalViewUnified(*playerCamera, *portal);
-    auto portalCamera = std::make_shared<PortalViewCamera>(playerCamera, portalView);
-
-    if (shouldRenderPortal(nestedPortal, portalCamera, recursionDepth + 1)) {
-      renderPortalViewRecursive(nestedPortal, scene, portalCamera, recursionDepth + 1);
-    }
-  }
+  // No nested pass in FBO mode. A portal view only draws scene geometry
+  // (portal surfaces are composited once, in the main view), so nothing ever
+  // samples a nested render — and each portal owns a single framebuffer, so
+  // rendering it again from a virtual camera overwrote the image the main
+  // view needed for that door. Recursive portals are the stencil pipeline's
+  // job (renderWithStencil).
 
   // Unmark portal
   activePortals_.erase(portal);

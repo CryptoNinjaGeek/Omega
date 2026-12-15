@@ -5,6 +5,13 @@ in vec2 TexCoords;
 
 uniform sampler2D portalTexture;
 
+// The portal texture is rendered with the player's own projection, so a
+// fragment on the portal surface reads the texel at its own screen position:
+// the door then behaves like a window into the destination instead of a
+// shrunken picture of it pasted onto the quad. `screenSize` is the current
+// viewport size in pixels (framebuffer pixels, so HiDPI-safe).
+uniform vec2 screenSize;
+
 // Mirror overlay (Phase 1.5).
 //
 // When `hasMirrorOverlay` is true the sampled portal texture is tinted
@@ -20,7 +27,7 @@ uniform vec3  mirrorTint;
 
 void main()
 {
-    vec4 base = texture(portalTexture, TexCoords);
+    vec4 base = texture(portalTexture, gl_FragCoord.xy / screenSize);
     if (hasMirrorOverlay) {
         base.rgb = mix(base.rgb, base.rgb * mirrorTint, mirrorIntensity);
     }

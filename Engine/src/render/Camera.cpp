@@ -96,7 +96,11 @@ auto Camera::setLookAt(glm::vec3 lookAt) -> void {
 
 auto Camera::setPerspective(float const &fov, float const &width, float const &height,
 							float const &near, float const &far) -> void {
-  projection_matrix_ = glm::perspectiveFov(fov, width, height, near, far);
+  // `fov` is in degrees (every caller passes 45/60, and fov() documents
+  // degrees); glm::perspectiveFov wants radians. Passing degrees straight
+  // through made 60 behave like a ~160° fisheye with a flipped image.
+  projection_matrix_ =
+      glm::perspectiveFov(glm::radians(fov), width, height, near, far);
 
   // Cache parameters for fov()/nearPlane()/farPlane()/aspectRatio() queries.
   // PortalRenderer (and other systems that need to mirror the player's
