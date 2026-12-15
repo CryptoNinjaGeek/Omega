@@ -46,31 +46,37 @@
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {
         "type": "plane",
         "name": "leftWall",
         "position": [-5.0, 2.5, 0.0],
-        "rotation": [0.0, 90.0, 0.0],
+        "rotation": [0.0, 0.0, -90.0],
         "size": 10.0,
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {
         "type": "plane",
         "name": "rightWall",
         "position": [5.0, 2.5, 0.0],
-        "rotation": [0.0, -90.0, 0.0],
+        "rotation": [0.0, 0.0, 90.0],
         "size": 10.0,
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {

@@ -10,8 +10,22 @@ namespace render {
 class PortalFramebuffer;
 class Shader;
 class Camera;
+class Texture;
 }  // namespace render
 namespace geometry {
+
+/**
+ * Fixed camera whose live view a "screen" portal displays (security-camera
+ * style). Unlike a doorway, a screen isn't linked to another portal: it shows
+ * this camera's picture mapped onto its face, like a monitor.
+ */
+struct ScreenCamera {
+  glm::vec3 position{0.0f, 2.0f, 0.0f};
+  glm::vec3 target{0.0f, 0.0f, -1.0f};  // point the camera looks at
+  float fov{60.0f};                     // vertical field of view, degrees
+  float nearPlane{0.1f};
+  float farPlane{200.0f};
+};
 
 /**
  * Portal - Represents a portal surface in the world
@@ -102,6 +116,36 @@ public:
   // Check if point is in front of portal
   bool isPointInFront(const glm::vec3& point) const;
 
+  /**
+   * True when moving from `from` to `to` passes through the portal's
+   * rectangle from its front side. `margin` moves the trigger plane that far
+   * in front of the portal: traversal uses the camera's near-plane distance
+   * so the player is carried through before the near plane can clip the
+   * portal surface (which would flash the wall behind it).
+   */
+  bool didCross(const glm::vec3& from, const glm::vec3& to,
+                float margin = 0.0f) const;
+
+  // --- Screen portals ---------------------------------------------------
+  void setScreenCamera(const ScreenCamera& camera) {
+    screenCamera_ = camera;
+    isScreen_ = true;
+  }
+  bool isScreen() const { return isScreen_; }
+  const ScreenCamera& getScreenCamera() const { return screenCamera_; }
+
+  // --- Image overlay (any portal type) -------------------------------------
+  // An RGBA image drawn over the portal's picture, e.g. cracked or dirty
+  // glass. Its alpha, scaled by `opacity`, controls how much it covers.
+  void setOverlay(std::shared_ptr<render::Texture> texture, float opacity) {
+    overlayTexture_ = texture;
+    overlayOpacity_ = opacity;
+  }
+  std::shared_ptr<render::Texture> getOverlayTexture() const {
+    return overlayTexture_;
+  }
+  float getOverlayOpacity() const { return overlayOpacity_; }
+
   // Get distance from point to portal plane
   float distanceToPlane(const glm::vec3& point) const;
 
@@ -129,6 +173,11 @@ private:
   // on. Defaults to white so enabling the overlay without setting a tint is
   // a no-op; see setMirrorOverlay().
   glm::vec3 mirrorTint_{1.0f, 1.0f, 1.0f};
+
+  bool isScreen_{false};
+  ScreenCamera screenCamera_{};
+  std::shared_ptr<render::Texture> overlayTexture_{nullptr};
+  float overlayOpacity_{1.0f};
 };
 
 }  // namespace geometry

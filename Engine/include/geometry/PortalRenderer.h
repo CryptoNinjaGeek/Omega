@@ -11,6 +11,7 @@
 #include <vector>
 #include <map>
 #include <set>
+#include <tuple>
 
 namespace omega {
 namespace render {
@@ -108,22 +109,74 @@ public:
   void renderWithStencil(std::shared_ptr<Scene> scene,
                          std::shared_ptr<render::Camera> camera);
 
+  /**
+   * Walk-through doorways. If the camera moved from `previousPosition` to
+   * its current position through an open, passable doorway, move it (and
+   * its physics body, velocity and facing) to the matching spot behind the
+   * paired doorway, and return that portal. Crossing anything else (a
+   * closed door, mirror or screen) pushes the camera back in front of it
+   * and returns nullptr. Call once per frame after movement.
+   */
+  std::shared_ptr<Portal> carryThroughPortals(
+      render::Camera& camera, const glm::vec3& previousPosition) const;
+
 private:
   /**
    * Render view through a portal
    */
+  // `viewerCamera` is whoever looks at the portal: the player, or the
+  // virtual camera of the portal view this one is nested in. `target`
+  // defaults to the portal's own framebuffer; `screenRect` (NDC
+  // minX, minY, maxX, maxY) is the part of the screen the view can show
+  // through, used as a scissor.
   void renderPortalView(std::shared_ptr<Portal> sourcePortal,
                        std::shared_ptr<Portal> destPortal,
                        std::shared_ptr<Scene> scene,
-                       std::shared_ptr<render::Camera> playerCamera,
-                       int recursionDepth = 0);
+                       std::shared_ptr<render::Camera> viewerCamera,
+                       int recursionDepth = 0,
+                       render::PortalFramebuffer* target = nullptr,
+                       const glm::vec4& screenRect = glm::vec4(-1, -1, 1, 1));
+
+  // Doorways and mirrors seen inside a portal view: render each one's own
+  // view (one level deeper) and draw its surface into the view's
+  // framebuffer `parent`, which is bound again afterwards.
+  void drawNestedPortals(std::shared_ptr<render::Camera> viewCamera,
+                         const Portal* clipPortal,
+                         const render::PortalFramebuffer& parent,
+                         const glm::vec4& parentRect, int level,
+                         std::shared_ptr<Scene> scene);
+
+  // Scratch framebuffer for nested views at `level`, sized w x h. One per
+  // level (and size: screens have their own) is enough: each nested view is
+  // drawn into its parent right after it's rendered.
+  render::PortalFramebuffer& nestedFramebuffer(int level, int width,
+                                               int height);
 
   /**
    * Render portal surface with framebuffer texture
    */
+  // Draw screen portals' pictures into the view currently being rendered.
+  void drawScreensInto(std::shared_ptr<render::Camera> viewCamera,
+                       const Portal* clipPortal);
+
+  // Render a screen's view the first time this frame that something draws
+  // it (the main view, a portal view, the stencil pass), keeping whatever
+  // framebuffer and viewport were bound. Screens nobody sees cost nothing.
+  void ensureScreenRendered(const std::shared_ptr<Portal>& screen);
+  void beginFrame(std::shared_ptr<Scene> scene,
+                  std::shared_ptr<render::Camera> playerCamera);
+
+  // Render a screen portal's own camera into its framebuffer.
+  void renderScreenView(std::shared_ptr<Portal> screen,
+                        std::shared_ptr<Scene> scene,
+                        std::shared_ptr<render::Camera> playerCamera);
+
+  // `textureOverride` replaces the portal's own framebuffer texture (used
+  // for nested views, which live in scratch framebuffers).
   void renderPortalSurface(std::shared_ptr<Portal> portal,
                            std::shared_ptr<render::Camera> playerCamera,
-                           std::shared_ptr<render::Shader> portalShader);
+                           std::shared_ptr<render::Shader> portalShader,
+                           unsigned int textureOverride = 0);
 
   /**
    * Check if portal is visible from camera
@@ -154,6 +207,14 @@ private:
   
   // Recursion tracking (prevent infinite loops)
   std::set<std::shared_ptr<Portal>> activePortals_;
+
+  // Set by renderPortals for this frame's lazy screen renders.
+  std::shared_ptr<Scene> frameScene_;
+  std::shared_ptr<render::Camera> framePlayer_;
+  std::set<const Portal*> screensRendered_;
+
+  std::map<std::tuple<int, int, int>,
+           std::unique_ptr<render::PortalFramebuffer>> nestedPool_;
 
   // Cache portal surface objects to avoid recreating each frame
   std::map<std::shared_ptr<Portal>, std::shared_ptr<Object>> portalSurfaces_;
@@ -218,6 +279,11 @@ private:
    * `PortalSurface::createSurface` is compatible.
    */
   std::shared_ptr<Object> ensurePortalQuadObject(std::shared_ptr<Portal> portal);
+
+  // Stencil pipeline: draw each portal's colour tint and glass overlay
+  // (cracks, dirt) over its opening at the current level.
+  void drawOverlaysStencil(const std::vector<std::shared_ptr<Portal>>& portals,
+                           std::shared_ptr<render::Camera> camera);
 
   /**
    * Collect portals visible from the given camera at the current

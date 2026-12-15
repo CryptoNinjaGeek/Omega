@@ -21,6 +21,12 @@ namespace render {
 
 enum Camera_Movement { FORWARD, BACKWARD, LEFT, RIGHT, JUMP };
 
+// True when `view` includes a reflection (negative determinant), as a
+// mirror's view does: triangles then wind the other way on screen.
+inline bool isMirroredView(const glm::mat4 &view) {
+  return glm::determinant(glm::mat3(view)) < 0.0f;
+}
+
 // Default camera values
 const float YAW = -90.0f;
 const float PITCH = 0.0f;
@@ -41,7 +47,10 @@ public:
 
   auto updateShader() -> void;
 
-  glm::mat4 viewMatrix() const;
+  // Virtual so portal cameras (PortalViewCamera) can supply an arbitrary
+  // view — a mirror's contains a reflection, which no position + facing
+  // can express.
+  virtual glm::mat4 viewMatrix() const;
 
   virtual void processKeyboard(Camera_Movement direction, float deltaTime);
   void processMouseMovement(float xoffset, float yoffset,
@@ -50,6 +59,19 @@ public:
   auto front() const -> glm::vec3 { return front_; }
   auto position() const -> glm::vec3 { return position_; }
   auto setPositon(glm::vec3 pos) -> void { position_ = pos; }
+  // Face along yaw/pitch (degrees; yaw -90 looks down -Z).
+  auto setOrientation(float yaw, float pitch) -> void {
+	yaw_ = yaw;
+	pitch_ = pitch;
+	updateCameraVectors();
+  }
+  // Position, read from the physics body when the camera has one (the cached
+  // position_ only refreshes on input/render).
+  auto currentPosition() const -> glm::vec3;
+  // Move the camera rigidly by `transform` (a rotation + translation, e.g.
+  // PortalCamera::doorwayTransform): position, physics body, velocity and
+  // facing all follow, so motion carries on seamlessly on the other side.
+  auto applyRigidTransform(const glm::mat4 &transform) -> void;
   auto setLookAt(glm::vec3 lookAt) -> void;
   auto setPerspective(float const &fov, float const &width, float const &height,
 					  float const &near, float const &far) -> void;

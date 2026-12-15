@@ -93,30 +93,34 @@ void PortalSurface::generatePortalVertices(
   Vertex v0, v1, v2, v3;
 
   // Top-left
+  // getCorners() orders corners along the portal's right_ axis, which (with
+  // right_ = normal x up) points to the *viewer's* left. U is laid out the
+  // other way so (0,0)..(1,1) reads bottom-left..top-right from the front;
+  // screen pictures and overlays would otherwise appear mirrored.
   v0.position = corners[0];
   v0.normal = normal;
-  v0.uv = glm::vec2(0.0f, 1.0f);
+  v0.uv = glm::vec2(1.0f, 1.0f);
   v0.tangent = glm::vec3(0.0f);
   v0.bitangent = glm::vec3(0.0f);
 
   // Top-right
   v1.position = corners[1];
   v1.normal = normal;
-  v1.uv = glm::vec2(1.0f, 1.0f);
+  v1.uv = glm::vec2(0.0f, 1.0f);
   v1.tangent = glm::vec3(0.0f);
   v1.bitangent = glm::vec3(0.0f);
 
   // Bottom-right
   v2.position = corners[2];
   v2.normal = normal;
-  v2.uv = glm::vec2(1.0f, 0.0f);
+  v2.uv = glm::vec2(0.0f, 0.0f);
   v2.tangent = glm::vec3(0.0f);
   v2.bitangent = glm::vec3(0.0f);
 
   // Bottom-left
   v3.position = corners[3];
   v3.normal = normal;
-  v3.uv = glm::vec2(0.0f, 0.0f);
+  v3.uv = glm::vec2(1.0f, 0.0f);
   v3.tangent = glm::vec3(0.0f);
   v3.bitangent = glm::vec3(0.0f);
 

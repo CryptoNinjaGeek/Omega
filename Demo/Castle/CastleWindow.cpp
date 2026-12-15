@@ -70,7 +70,11 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
                  "Movement:   WASD / mouse look  |  ESC quit\n"
                  "Pipeline:   P   toggle stencil <-> FBO\n"
                  "Depth:      1/2/3/4  max portal recursion (cur: {})\n"
-                 "Doors:      O   cycle & toggle a closed sliding door\n"
+                 "Doors:      walk through any open doorway into the next room\n"
+                 "            O   cycle & toggle a closed sliding door\n"
+                 "Start room: free-standing mirror (dirty glass) and a\n"
+                 "            security monitor on the west wall (cracked)\n"
+                 "Body:       B   show/hide your body in mirrors & screens\n"
                  "Portals:    R   toggle portal rendering entirely\n"
                  "Stats:      L   log last-frame cull/draw counters\n"
                  "Help:       H or F1   reprint this banner\n"
@@ -146,17 +150,58 @@ CastleWindow::CastleWindow(bool useStencilPortals,
   scene_->add(camera_);
   scene_->setCurrentCamera(0);
 
+  // The player's own body: hidden from the player's view, seen in the
+  // mirrors, through doorways and on the security monitor. The camera
+  // rests 1.2 above the floor (its physics sphere's radius plus the floor
+  // collider's thickness).
+  avatar_ = std::make_unique<omega::geometry::PlayerAvatar>(*scene_, camera_,
+                                                            1.2f);
+
   printHelpBanner(useStencilPortals_, recursionDepth_);
 }
 
 void CastleWindow::process() {
   if (scene_) scene_->process(m_deltaTime);
+  if (capture_ && camera_ && capture_->update(*camera_, m_deltaTime)) {
+    lastCameraPosition_.reset();  // placed, not walked
+  }
   Window::process();
+  carryThroughDoorways();
+  if (avatar_) avatar_->update(m_deltaTime);
+}
+
+void CastleWindow::mouseMoveEvent(float x, float y) {
+  if (capture_) return;
+  Window::mouseMoveEvent(x, y);
+}
+
+void CastleWindow::carryThroughDoorways() {
+  auto pr = scene_ ? scene_->getPortalRenderer() : nullptr;
+  if (!pr || !camera_) return;
+
+  if (lastCameraPosition_) {
+    if (auto crossed = pr->carryThroughPortals(*camera_, *lastCameraPosition_)) {
+      for (const auto &[id, p] : portalsById_) {
+        if (p == crossed) {
+          OMEGA_LOG_INFO("castle-demo", "Walked through '{}'", id);
+          break;
+        }
+      }
+    }
+  }
+  // Read after the check: a crossing has just moved the camera.
+  lastCameraPosition_ = camera_->currentPosition();
 }
 
 bool CastleWindow::render() {
+  if (capture_) capture_->beginRender();
   if (scene_) scene_->render();
-  return Window::render();
+  if (capture_) capture_->endRender();
+  const bool result = Window::render();
+  if (capture_ && camera_ && capture_->finishFrame(*camera_, "castle-demo")) {
+    quit();
+  }
+  return result;
 }
 
 void CastleWindow::keyEvent(int state, int key, int modifier, bool repeat) {
@@ -175,6 +220,13 @@ void CastleWindow::keyEvent(int state, int key, int modifier, bool repeat) {
       case KEY_O: cycleClosedDoor(); return;
       case KEY_R: togglePortalRendererEnabled(); return;
       case KEY_L: logRenderStats(); return;
+      case KEY_B:
+        if (avatar_) {
+          avatar_->setVisible(!avatar_->isVisible());
+          OMEGA_LOG_INFO("castle-demo", "Player body {}",
+                         avatar_->isVisible() ? "shown" : "hidden");
+        }
+        return;
       default: break;
     }
   }

@@ -36,6 +36,16 @@ glm::vec3 PortalCamera::transformDirection(
   return rotation * direction;
 }
 
+glm::mat4 PortalCamera::doorwayTransform(const Portal& source,
+                                         const Portal& destination) {
+  // M_rel = T_dst * R_180y * inverse(T_src) — see calculateDoorwayView for
+  // why the 180° turn about the portal's local up is needed.
+  const glm::mat4 R_180y = glm::rotate(glm::mat4(1.0f), glm::pi<float>(),
+                                       glm::vec3(0.0f, 1.0f, 0.0f));
+  return destination.getTransform() * R_180y *
+         glm::inverse(source.getTransform());
+}
+
 glm::vec4 PortalCamera::getClippingPlane(const Portal& portal) {
   // Clipping plane: normal points away from portal (opposite of portal normal)
   // This prevents seeing through the back of the portal
@@ -85,14 +95,7 @@ glm::mat4 PortalCamera::calculateDoorwayView(
   // Dropping this factor degenerates the transform into a mirror-like
   // mapping that renders the same room from a warped, incorrect vantage —
   // which was the prior bug (Phase 1.2b).
-  const glm::mat4 T_src = portal.getTransform();
-  const glm::mat4 T_dst = dest->getTransform();
-
-  const glm::mat4 R_180y =
-      glm::rotate(glm::mat4(1.0f), glm::pi<float>(),
-                  glm::vec3(0.0f, 1.0f, 0.0f));
-
-  const glm::mat4 M_rel = T_dst * R_180y * glm::inverse(T_src);
+  const glm::mat4 M_rel = doorwayTransform(portal, *dest);
 
   const glm::mat4 playerView  = playerCamera.viewMatrix();
   const glm::mat4 playerWorld = glm::inverse(playerView);

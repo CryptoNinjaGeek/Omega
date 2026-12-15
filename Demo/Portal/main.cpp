@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,11 +21,13 @@
 #endif
 
 #include <geometry/Object.h>
+#include <geometry/PlayerAvatar.h>
 #include <geometry/Point3.h>
 #include <geometry/Portal.h>
 #include <geometry/PortalRenderer.h>
 #include <geometry/Scene.h>
 #include <render/CameraFPS.h>
+#include <render/ScriptedCapture.h>
 #include <render/Material.h>
 #include <render/Shader.h>
 #include <render/Texture.h>
@@ -65,7 +68,9 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
             << "Single room with every portal variant the engine supports:\n"
             << "  * Mirror (north wall)   - self-linked, tinted overlay\n"
             << "  * Doorways  (E <-> W)   - paired, oblique clipping,\n"
-            << "                            nested recursion when facing both\n"
+            << "                            nested recursion when facing both;\n"
+            << "                            walk through one to come out of the\n"
+            << "                            other (and see yourself from behind)\n"
             << "  * Window  (south-left)  - self-linked, passable=false\n"
             << "  * Closed door (south-right) - open=false, toggle with O\n"
             << "\n"
@@ -76,6 +81,7 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
             << "Mirror:     M   toggle overlay on/off\n"
             << "            T   cycle mirror tint preset\n"
             << "Door:       O   toggle south-right door open/closed\n"
+            << "Body:       B   show/hide your body in mirrors & doorways\n"
             << "Portals:    R   toggle portal rendering entirely\n"
             << "Stats:      L   log last-frame cull/draw counters\n"
             << "Help:       H or F1   reprint this banner\n"
@@ -198,16 +204,40 @@ class PortalWindow : public Window {
 
     scene_->add(camera_);
     scene_->setCurrentCamera(0);
+
+    // The player's body, for mirrors and doorways (hidden from the player's
+    // own view). The camera is the centre of a physics sphere of radius
+    // 0.55 x its spawn height, resting on a floor collider 0.1 thick.
+    avatar_ = std::make_unique<PlayerAvatar>(*scene_, camera_,
+                                             cameraPos.y * 0.55f + 0.1f);
   }
+
+  void setCapture(const ScriptedCapture::Plan &plan) { capture_.emplace(plan); }
 
   void process() override {
     if (scene_) scene_->process(m_deltaTime);
+    if (capture_ && camera_ && capture_->update(*camera_, m_deltaTime)) {
+      lastCameraPosition_.reset();  // placed, not walked
+    }
     Window::process();
+    walkThroughDoorways();
+    if (avatar_) avatar_->update(m_deltaTime);
   }
 
   bool render() override {
+    if (capture_) capture_->beginRender();
     if (scene_) scene_->render();
-    return Window::render();
+    if (capture_) capture_->endRender();
+    const bool result = Window::render();
+    if (capture_ && camera_ && capture_->finishFrame(*camera_, "portal-demo")) {
+      quit();
+    }
+    return result;
+  }
+
+  void mouseMoveEvent(float x, float y) override {
+    if (capture_) return;  // keep scripted captures reproducible
+    Window::mouseMoveEvent(x, y);
   }
 
   // One place to resolve every hotkey, centralising the "look up a named
@@ -254,6 +284,13 @@ class PortalWindow : public Window {
           return;
         case KEY_L:
           logRenderStats();
+          return;
+        case KEY_B:
+          if (avatar_) {
+            avatar_->setVisible(!avatar_->isVisible());
+            OMEGA_LOG_INFO("portal-demo", "Player body {}",
+                           avatar_->isVisible() ? "shown" : "hidden");
+          }
           return;
         default:
           break;
@@ -347,6 +384,25 @@ class PortalWindow : public Window {
 
   // ---- Helpers -----------------------------------------------------------
 
+  // Teleport the player when they walk through a passable doorway (and
+  // stop them at mirrors, windows and closed doors).
+  void walkThroughDoorways() {
+    auto pr = scene_ ? scene_->getPortalRenderer() : nullptr;
+    if (!pr || !camera_) return;
+    if (lastCameraPosition_) {
+      if (auto crossed = pr->carryThroughPortals(*camera_, *lastCameraPosition_)) {
+        for (const auto &[id, p] : portalsById_) {
+          if (p == crossed) {
+            OMEGA_LOG_INFO("portal-demo", "Walked through '{}'", id);
+            break;
+          }
+        }
+      }
+    }
+    // Read after the check: a crossing has just moved the camera.
+    lastCameraPosition_ = camera_->currentPosition();
+  }
+
   std::shared_ptr<Portal> portal(const std::string &id) const {
     auto it = portalsById_.find(id);
     if (it == portalsById_.end()) return nullptr;
@@ -361,6 +417,9 @@ class PortalWindow : public Window {
   std::shared_ptr<Scene> scene_;
   std::shared_ptr<CameraFPS> camera_;
   std::map<std::string, std::shared_ptr<Portal>> portalsById_;
+  std::unique_ptr<PlayerAvatar> avatar_;
+  std::optional<ScriptedCapture> capture_;
+  std::optional<glm::vec3> lastCameraPosition_;
 
   bool useStencilPortals_{false};
   int recursionDepth_{2};
@@ -376,6 +435,7 @@ int main(int argc, char *argv[]) {
   bool useStencilPortals = false;
   int initialDepth = 2;
   std::string explicitScenePath;
+  ScriptedCapture::Plan capture;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--stencil-portals" || a == "-s") {
@@ -386,10 +446,13 @@ int main(int argc, char *argv[]) {
       explicitScenePath = argv[++i];
     } else if (a == "--depth" && i + 1 < argc) {
       initialDepth = std::max(1, std::atoi(argv[++i]));
+    } else if (ScriptedCapture::parseArg(argc, argv, i, capture)) {
+      continue;
     } else if (a == "--help" || a == "-h") {
       std::cout << "Usage: Portal [--stencil-portals|-s] [--fbo-portals] "
                    "[--scene <path>] [--depth N]\n"
-                   "Runtime hotkeys are printed when the demo starts; press "
+                << ScriptedCapture::usage()
+                << "Runtime hotkeys are printed when the demo starts; press "
                    "H or F1 in-game to re-print them.\n";
       return 0;
     }
@@ -399,6 +462,7 @@ int main(int argc, char *argv[]) {
                                                initialDepth,
                                                explicitScenePath);
   Window::setInstance(window);
+  if (!capture.path.empty()) window->setCapture(capture);
 
   printHelpBanner(useStencilPortals, initialDepth);
 

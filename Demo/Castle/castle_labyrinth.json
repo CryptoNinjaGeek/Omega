@@ -66,6 +66,14 @@
       "crate": {
         "file": ":/castle/textures/wall_timber.png",
         "type": "diffuse"
+      },
+      "mirror_frame": {
+        "file": ":/castle/textures/wall_timber_structure.png",
+        "type": "diffuse"
+      },
+      "monitor_bezel": {
+        "file": ":/castle/textures/monitor_bezel.png",
+        "type": "diffuse"
       }
     },
     "materials": {
@@ -116,13 +124,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r00_wall_N",
         "position": [
-          0,
+          0.0,
           8,
           -8
         ],
@@ -132,19 +144,25 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r00_wall_S",
         "position": [
-          0,
+          0.0,
           8,
           8
         ],
@@ -157,10 +175,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_S_collider_l",
+        "position": [
+          -4.75,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_S_collider_r",
+        "position": [
+          4.75,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_S_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_S_collider_sill",
+        "position": [
+          0,
+          0.0,
+          9.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -168,7 +290,7 @@
         "position": [
           8,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -179,10 +301,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_E_collider_l",
+        "position": [
+          8.1,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_E_collider_r",
+        "position": [
+          8.1,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_E_collider_top",
+        "position": [
+          8.1,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r00_wall_E_collider_sill",
+        "position": [
+          9.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -190,7 +416,7 @@
         "position": [
           -8,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -198,12 +424,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -245,13 +477,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r01_wall_N",
         "position": [
-          0,
+          0.0,
           8,
           72
         ],
@@ -267,13 +503,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_N_collider_l",
+        "position": [
+          -4.75,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_N_collider_r",
+        "position": [
+          4.75,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_N_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_N_collider_sill",
+        "position": [
+          0,
+          0.0,
+          71.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r01_wall_S",
         "position": [
-          0,
+          0.0,
           8,
           88
         ],
@@ -286,10 +626,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_S_collider_l",
+        "position": [
+          -4.75,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_S_collider_r",
+        "position": [
+          4.75,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_S_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_S_collider_sill",
+        "position": [
+          0,
+          0.0,
+          89.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -297,7 +741,7 @@
         "position": [
           8,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -308,10 +752,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_E_collider_l",
+        "position": [
+          8.1,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_E_collider_r",
+        "position": [
+          8.1,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_E_collider_top",
+        "position": [
+          8.1,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r01_wall_E_collider_sill",
+        "position": [
+          9.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -319,7 +867,7 @@
         "position": [
           -8,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -327,12 +875,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -374,13 +928,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r02_wall_N",
         "position": [
-          0,
+          0.0,
           8,
           152
         ],
@@ -396,13 +954,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_N_collider_l",
+        "position": [
+          -4.75,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_N_collider_r",
+        "position": [
+          4.75,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_N_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_N_collider_sill",
+        "position": [
+          0,
+          0.0,
+          151.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r02_wall_S",
         "position": [
-          0,
+          0.0,
           8,
           168
         ],
@@ -415,10 +1077,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_S_collider_l",
+        "position": [
+          -4.75,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_S_collider_r",
+        "position": [
+          4.75,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_S_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_S_collider_sill",
+        "position": [
+          0,
+          0.0,
+          169.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -426,7 +1192,7 @@
         "position": [
           8,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -437,10 +1203,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_E_collider_l",
+        "position": [
+          8.1,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_E_collider_r",
+        "position": [
+          8.1,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_E_collider_top",
+        "position": [
+          8.1,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r02_wall_E_collider_sill",
+        "position": [
+          9.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -448,7 +1318,7 @@
         "position": [
           -8,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -456,12 +1326,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -503,13 +1379,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r03_wall_N",
         "position": [
-          0,
+          0.0,
           8,
           232
         ],
@@ -525,13 +1405,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_N_collider_l",
+        "position": [
+          -4.75,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_N_collider_r",
+        "position": [
+          4.75,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_N_collider_top",
+        "position": [
+          0.0,
+          10.5,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_N_collider_sill",
+        "position": [
+          0,
+          0.0,
+          231.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r03_wall_S",
         "position": [
-          0,
+          0.0,
           8,
           248
         ],
@@ -541,12 +1525,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -555,7 +1545,7 @@
         "position": [
           8,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -566,10 +1556,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_E_collider_l",
+        "position": [
+          8.1,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_E_collider_r",
+        "position": [
+          8.1,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_E_collider_top",
+        "position": [
+          8.1,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r03_wall_E_collider_sill",
+        "position": [
+          9.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -577,7 +1671,7 @@
         "position": [
           -8,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -585,12 +1679,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -632,13 +1732,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r10_wall_N",
         "position": [
-          80,
+          80.0,
           8,
           -8
         ],
@@ -648,19 +1752,25 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r10_wall_S",
         "position": [
-          80,
+          80.0,
           8,
           8
         ],
@@ -673,10 +1783,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_S_collider_l",
+        "position": [
+          75.25,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_S_collider_r",
+        "position": [
+          84.75,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_S_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_S_collider_sill",
+        "position": [
+          80,
+          0.0,
+          9.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -684,7 +1898,7 @@
         "position": [
           88,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -695,10 +1909,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_E_collider_l",
+        "position": [
+          88.1,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_E_collider_r",
+        "position": [
+          88.1,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_E_collider_top",
+        "position": [
+          88.1,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_E_collider_sill",
+        "position": [
+          89.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -706,7 +2024,7 @@
         "position": [
           72,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -717,10 +2035,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_W_collider_l",
+        "position": [
+          71.9,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_W_collider_r",
+        "position": [
+          71.9,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_W_collider_top",
+        "position": [
+          71.9,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r10_wall_W_collider_sill",
+        "position": [
+          71.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -761,13 +2183,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r11_wall_N",
         "position": [
-          80,
+          80.0,
           8,
           72
         ],
@@ -783,13 +2209,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_N_collider_l",
+        "position": [
+          75.25,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_N_collider_r",
+        "position": [
+          84.75,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_N_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_N_collider_sill",
+        "position": [
+          80,
+          0.0,
+          71.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r11_wall_S",
         "position": [
-          80,
+          80.0,
           8,
           88
         ],
@@ -802,10 +2332,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_S_collider_l",
+        "position": [
+          75.25,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_S_collider_r",
+        "position": [
+          84.75,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_S_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_S_collider_sill",
+        "position": [
+          80,
+          0.0,
+          89.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -813,7 +2447,7 @@
         "position": [
           88,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -824,10 +2458,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_E_collider_l",
+        "position": [
+          88.1,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_E_collider_r",
+        "position": [
+          88.1,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_E_collider_top",
+        "position": [
+          88.1,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_E_collider_sill",
+        "position": [
+          89.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -835,7 +2573,7 @@
         "position": [
           72,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -846,10 +2584,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_W_collider_l",
+        "position": [
+          71.9,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_W_collider_r",
+        "position": [
+          71.9,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_W_collider_top",
+        "position": [
+          71.9,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r11_wall_W_collider_sill",
+        "position": [
+          71.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -890,13 +2732,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r12_wall_N",
         "position": [
-          80,
+          80.0,
           8,
           152
         ],
@@ -912,13 +2758,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_N_collider_l",
+        "position": [
+          75.25,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_N_collider_r",
+        "position": [
+          84.75,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_N_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_N_collider_sill",
+        "position": [
+          80,
+          0.0,
+          151.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r12_wall_S",
         "position": [
-          80,
+          80.0,
           8,
           168
         ],
@@ -931,10 +2881,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_S_collider_l",
+        "position": [
+          75.25,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_S_collider_r",
+        "position": [
+          84.75,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_S_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_S_collider_sill",
+        "position": [
+          80,
+          0.0,
+          169.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -942,7 +2996,7 @@
         "position": [
           88,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -953,10 +3007,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_E_collider_l",
+        "position": [
+          88.1,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_E_collider_r",
+        "position": [
+          88.1,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_E_collider_top",
+        "position": [
+          88.1,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_E_collider_sill",
+        "position": [
+          89.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -964,7 +3122,7 @@
         "position": [
           72,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -975,10 +3133,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_W_collider_l",
+        "position": [
+          71.9,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_W_collider_r",
+        "position": [
+          71.9,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_W_collider_top",
+        "position": [
+          71.9,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r12_wall_W_collider_sill",
+        "position": [
+          71.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1019,13 +3281,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r13_wall_N",
         "position": [
-          80,
+          80.0,
           8,
           232
         ],
@@ -1041,13 +3307,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_N_collider_l",
+        "position": [
+          75.25,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_N_collider_r",
+        "position": [
+          84.75,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_N_collider_top",
+        "position": [
+          80.0,
+          10.5,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_N_collider_sill",
+        "position": [
+          80,
+          0.0,
+          231.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r13_wall_S",
         "position": [
-          80,
+          80.0,
           8,
           248
         ],
@@ -1057,12 +3427,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -1071,7 +3447,7 @@
         "position": [
           88,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -1082,10 +3458,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_E_collider_l",
+        "position": [
+          88.1,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_E_collider_r",
+        "position": [
+          88.1,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_E_collider_top",
+        "position": [
+          88.1,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_E_collider_sill",
+        "position": [
+          89.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1093,7 +3573,7 @@
         "position": [
           72,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -1104,10 +3584,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_W_collider_l",
+        "position": [
+          71.9,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_W_collider_r",
+        "position": [
+          71.9,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_W_collider_top",
+        "position": [
+          71.9,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r13_wall_W_collider_sill",
+        "position": [
+          71.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1148,13 +3732,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r20_wall_N",
         "position": [
-          160,
+          160.0,
           8,
           -8
         ],
@@ -1164,19 +3752,25 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r20_wall_S",
         "position": [
-          160,
+          160.0,
           8,
           8
         ],
@@ -1189,10 +3783,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_S_collider_l",
+        "position": [
+          155.25,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_S_collider_r",
+        "position": [
+          164.75,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_S_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_S_collider_sill",
+        "position": [
+          160,
+          0.0,
+          9.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1200,7 +3898,7 @@
         "position": [
           168,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -1211,10 +3909,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_E_collider_l",
+        "position": [
+          168.1,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_E_collider_r",
+        "position": [
+          168.1,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_E_collider_top",
+        "position": [
+          168.1,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_E_collider_sill",
+        "position": [
+          169.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1222,7 +4024,7 @@
         "position": [
           152,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -1233,10 +4035,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_W_collider_l",
+        "position": [
+          151.9,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_W_collider_r",
+        "position": [
+          151.9,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_W_collider_top",
+        "position": [
+          151.9,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r20_wall_W_collider_sill",
+        "position": [
+          151.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1277,13 +4183,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r21_wall_N",
         "position": [
-          160,
+          160.0,
           8,
           72
         ],
@@ -1299,13 +4209,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_N_collider_l",
+        "position": [
+          155.25,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_N_collider_r",
+        "position": [
+          164.75,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_N_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_N_collider_sill",
+        "position": [
+          160,
+          0.0,
+          71.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r21_wall_S",
         "position": [
-          160,
+          160.0,
           8,
           88
         ],
@@ -1318,10 +4332,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_S_collider_l",
+        "position": [
+          155.25,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_S_collider_r",
+        "position": [
+          164.75,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_S_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_S_collider_sill",
+        "position": [
+          160,
+          0.0,
+          89.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1329,7 +4447,7 @@
         "position": [
           168,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -1340,10 +4458,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_E_collider_l",
+        "position": [
+          168.1,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_E_collider_r",
+        "position": [
+          168.1,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_E_collider_top",
+        "position": [
+          168.1,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_E_collider_sill",
+        "position": [
+          169.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1351,7 +4573,7 @@
         "position": [
           152,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -1362,10 +4584,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_W_collider_l",
+        "position": [
+          151.9,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_W_collider_r",
+        "position": [
+          151.9,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_W_collider_top",
+        "position": [
+          151.9,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r21_wall_W_collider_sill",
+        "position": [
+          151.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1406,13 +4732,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r22_wall_N",
         "position": [
-          160,
+          160.0,
           8,
           152
         ],
@@ -1428,13 +4758,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_N_collider_l",
+        "position": [
+          155.25,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_N_collider_r",
+        "position": [
+          164.75,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_N_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_N_collider_sill",
+        "position": [
+          160,
+          0.0,
+          151.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r22_wall_S",
         "position": [
-          160,
+          160.0,
           8,
           168
         ],
@@ -1447,10 +4881,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_S_collider_l",
+        "position": [
+          155.25,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_S_collider_r",
+        "position": [
+          164.75,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_S_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_S_collider_sill",
+        "position": [
+          160,
+          0.0,
+          169.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1458,7 +4996,7 @@
         "position": [
           168,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -1469,10 +5007,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_E_collider_l",
+        "position": [
+          168.1,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_E_collider_r",
+        "position": [
+          168.1,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_E_collider_top",
+        "position": [
+          168.1,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_E_collider_sill",
+        "position": [
+          169.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1480,7 +5122,7 @@
         "position": [
           152,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -1491,10 +5133,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_W_collider_l",
+        "position": [
+          151.9,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_W_collider_r",
+        "position": [
+          151.9,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_W_collider_top",
+        "position": [
+          151.9,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r22_wall_W_collider_sill",
+        "position": [
+          151.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1535,13 +5281,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r23_wall_N",
         "position": [
-          160,
+          160.0,
           8,
           232
         ],
@@ -1557,13 +5307,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_N_collider_l",
+        "position": [
+          155.25,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_N_collider_r",
+        "position": [
+          164.75,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_N_collider_top",
+        "position": [
+          160.0,
+          10.5,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_N_collider_sill",
+        "position": [
+          160,
+          0.0,
+          231.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r23_wall_S",
         "position": [
-          160,
+          160.0,
           8,
           248
         ],
@@ -1573,12 +5427,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -1587,7 +5447,7 @@
         "position": [
           168,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -1598,10 +5458,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_E_collider_l",
+        "position": [
+          168.1,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_E_collider_r",
+        "position": [
+          168.1,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_E_collider_top",
+        "position": [
+          168.1,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_E_collider_sill",
+        "position": [
+          169.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1609,7 +5573,7 @@
         "position": [
           152,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -1620,10 +5584,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_W_collider_l",
+        "position": [
+          151.9,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_W_collider_r",
+        "position": [
+          151.9,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_W_collider_top",
+        "position": [
+          151.9,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r23_wall_W_collider_sill",
+        "position": [
+          151.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1664,13 +5732,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r30_wall_N",
         "position": [
-          240,
+          240.0,
           8,
           -8
         ],
@@ -1680,19 +5752,25 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r30_wall_S",
         "position": [
-          240,
+          240.0,
           8,
           8
         ],
@@ -1705,10 +5783,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_S_collider_l",
+        "position": [
+          235.25,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_S_collider_r",
+        "position": [
+          244.75,
+          8,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_S_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          8.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_S_collider_sill",
+        "position": [
+          240,
+          0.0,
+          9.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1716,7 +5898,7 @@
         "position": [
           248,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -1724,12 +5906,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -1738,7 +5926,7 @@
         "position": [
           232,
           8,
-          0
+          0.0
         ],
         "size": 8,
         "textures": [
@@ -1749,10 +5937,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_W_collider_l",
+        "position": [
+          231.9,
+          8,
+          -4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_W_collider_r",
+        "position": [
+          231.9,
+          8,
+          4.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_W_collider_top",
+        "position": [
+          231.9,
+          10.5,
+          0.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r30_wall_W_collider_sill",
+        "position": [
+          231.0,
+          0.0,
+          0
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1793,13 +6085,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r31_wall_N",
         "position": [
-          240,
+          240.0,
           8,
           72
         ],
@@ -1815,13 +6111,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_N_collider_l",
+        "position": [
+          235.25,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_N_collider_r",
+        "position": [
+          244.75,
+          8,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_N_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          71.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_N_collider_sill",
+        "position": [
+          240,
+          0.0,
+          71.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r31_wall_S",
         "position": [
-          240,
+          240.0,
           8,
           88
         ],
@@ -1834,10 +6234,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_S_collider_l",
+        "position": [
+          235.25,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_S_collider_r",
+        "position": [
+          244.75,
+          8,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_S_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          88.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_S_collider_sill",
+        "position": [
+          240,
+          0.0,
+          89.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1845,7 +6349,7 @@
         "position": [
           248,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -1853,12 +6357,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -1867,7 +6377,7 @@
         "position": [
           232,
           8,
-          80
+          80.0
         ],
         "size": 8,
         "textures": [
@@ -1878,10 +6388,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_W_collider_l",
+        "position": [
+          231.9,
+          8,
+          75.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_W_collider_r",
+        "position": [
+          231.9,
+          8,
+          84.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_W_collider_top",
+        "position": [
+          231.9,
+          10.5,
+          80.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r31_wall_W_collider_sill",
+        "position": [
+          231.0,
+          0.0,
+          80
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1922,13 +6536,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r32_wall_N",
         "position": [
-          240,
+          240.0,
           8,
           152
         ],
@@ -1944,13 +6562,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_N_collider_l",
+        "position": [
+          235.25,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_N_collider_r",
+        "position": [
+          244.75,
+          8,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_N_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          151.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_N_collider_sill",
+        "position": [
+          240,
+          0.0,
+          151.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r32_wall_S",
         "position": [
-          240,
+          240.0,
           8,
           168
         ],
@@ -1963,10 +6685,114 @@
           "enabled": false
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_S_collider_l",
+        "position": [
+          235.25,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_S_collider_r",
+        "position": [
+          244.75,
+          8,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_S_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          168.1
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_S_collider_sill",
+        "position": [
+          240,
+          0.0,
+          169.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -1974,7 +6800,7 @@
         "position": [
           248,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -1982,12 +6808,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -1996,7 +6828,7 @@
         "position": [
           232,
           8,
-          160
+          160.0
         ],
         "size": 8,
         "textures": [
@@ -2007,10 +6839,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_W_collider_l",
+        "position": [
+          231.9,
+          8,
+          155.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_W_collider_r",
+        "position": [
+          231.9,
+          8,
+          164.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_W_collider_top",
+        "position": [
+          231.9,
+          10.5,
+          160.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r32_wall_W_collider_sill",
+        "position": [
+          231.0,
+          0.0,
+          160
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
@@ -2051,13 +6987,17 @@
           180.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
         "type": "plane",
         "name": "r33_wall_N",
         "position": [
-          240,
+          240.0,
           8,
           232
         ],
@@ -2073,13 +7013,117 @@
           90.0,
           0.0,
           0.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_N_collider_l",
+        "position": [
+          235.25,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_N_collider_r",
+        "position": [
+          244.75,
+          8,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          6.5,
+          16,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_N_collider_top",
+        "position": [
+          240.0,
+          10.5,
+          231.9
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          11.0,
+          0.2
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_N_collider_sill",
+        "position": [
+          240,
+          0.0,
+          231.0
+        ],
+        "size": 0.5,
+        "scale": [
+          3.0,
+          0.2,
+          2.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "plane",
         "name": "r33_wall_S",
         "position": [
-          240,
+          240.0,
           8,
           248
         ],
@@ -2089,12 +7133,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          -90.0,
+          90.0,
           0.0,
-          0.0
+          180.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -2103,7 +7153,7 @@
         "position": [
           248,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -2111,12 +7161,18 @@
         ],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
       },
       {
@@ -2125,7 +7181,7 @@
         "position": [
           232,
           8,
-          240
+          240.0
         ],
         "size": 8,
         "textures": [
@@ -2136,10 +7192,114 @@
           "enabled": false
         },
         "rotation": [
-          0.0,
+          90.0,
           0.0,
           -90.0
+        ],
+        "uvScale": [
+          1.0,
+          0.5
         ]
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_W_collider_l",
+        "position": [
+          231.9,
+          8,
+          235.25
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_W_collider_r",
+        "position": [
+          231.9,
+          8,
+          244.75
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          16,
+          6.5
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_W_collider_top",
+        "position": [
+          231.9,
+          10.5,
+          240.0
+        ],
+        "size": 0.5,
+        "scale": [
+          0.2,
+          11.0,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
+      },
+      {
+        "type": "box",
+        "name": "r33_wall_W_collider_sill",
+        "position": [
+          231.0,
+          0.0,
+          240
+        ],
+        "size": 0.5,
+        "scale": [
+          2.0,
+          0.2,
+          3.0
+        ],
+        "textures": [
+          "crate"
+        ],
+        "material": "default",
+        "visible": false,
+        "physics": {
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "BOX"
+        }
       },
       {
         "type": "box",
@@ -2153,10 +7313,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2170,10 +7327,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2187,10 +7341,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2204,10 +7355,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2221,10 +7369,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2238,10 +7383,7 @@
         "textures": [
           "crate"
         ],
-        "material": "default",
-        "physics": {
-          "enabled": false
-        }
+        "material": "default"
       },
       {
         "type": "box",
@@ -2255,10 +7397,218 @@
         "textures": [
           "crate"
         ],
+        "material": "default"
+      },
+      {
+        "type": "box",
+        "name": "mirror_top",
+        "position": [
+          1.6078,
+          3.66,
+          -4.629
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
         "material": "default",
         "physics": {
           "enabled": false
-        }
+        },
+        "scale": [
+          2.24,
+          0.12,
+          0.16
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_bottom",
+        "position": [
+          1.6078,
+          0.54,
+          -4.629
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          2.24,
+          0.12,
+          0.16
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_back",
+        "position": [
+          1.6181,
+          2.1,
+          -4.6676
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          2.0,
+          3.0,
+          0.05
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_post_l",
+        "position": [
+          0.5839,
+          1.86,
+          -4.9033
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          0.12,
+          3.72,
+          0.16
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_foot_l",
+        "position": [
+          0.5839,
+          0.05,
+          -4.9033
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          0.168,
+          0.1,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_post_r",
+        "position": [
+          2.6316,
+          1.86,
+          -4.3546
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          0.12,
+          3.72,
+          0.16
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "mirror_foot_r",
+        "position": [
+          2.6316,
+          0.05,
+          -4.3546
+        ],
+        "size": 0.5,
+        "textures": [
+          "mirror_frame"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          0.168,
+          0.1,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          -15.0,
+          0.0
+        ]
+      },
+      {
+        "type": "box",
+        "name": "monitor_bezel",
+        "position": [
+          -7.965,
+          3.4,
+          2.5
+        ],
+        "size": 0.5,
+        "textures": [
+          "monitor_bezel"
+        ],
+        "material": "default",
+        "physics": {
+          "enabled": false
+        },
+        "scale": [
+          0.07,
+          2.36,
+          3.56
+        ]
       }
     ],
     "portals": [
@@ -3565,7 +8915,7 @@
         "position": [
           72.1,
           3.5,
-          82.0
+          85.0
         ],
         "normal": [
           1.0,
@@ -3583,6 +8933,78 @@
         "framebuffer": {
           "width": 512,
           "height": 512
+        }
+      },
+      {
+        "id": "standing_mirror",
+        "name": "r00 free-standing mirror",
+        "type": "doorway",
+        "position": [
+          1.6,
+          2.1,
+          -4.6
+        ],
+        "normal": [
+          -0.2588,
+          0.0,
+          0.9659
+        ],
+        "width": 2.0,
+        "height": 3.0,
+        "destination": "standing_mirror",
+        "passable": false,
+        "open": true,
+        "enabled": true,
+        "visible": true,
+        "framebuffer": {
+          "width": 512,
+          "height": 512
+        },
+        "overlay": {
+          "texture": ":/castle/overlays/dirty_glass.png",
+          "opacity": 0.75
+        }
+      },
+      {
+        "id": "security_screen",
+        "name": "r00 security monitor",
+        "type": "screen",
+        "position": [
+          -7.9,
+          3.4,
+          2.5
+        ],
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "width": 3.2,
+        "height": 2.0,
+        "camera": {
+          "position": [
+            6.8,
+            6.5,
+            -6.8
+          ],
+          "target": [
+            -1.5,
+            1.2,
+            1.0
+          ],
+          "fov": 75.0
+        },
+        "passable": false,
+        "open": true,
+        "enabled": true,
+        "visible": true,
+        "framebuffer": {
+          "width": 1024,
+          "height": 640
+        },
+        "overlay": {
+          "texture": ":/castle/overlays/cracked_glass.png",
+          "opacity": 0.9
         }
       }
     ]

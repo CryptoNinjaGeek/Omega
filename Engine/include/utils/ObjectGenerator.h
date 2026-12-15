@@ -29,6 +29,10 @@ struct ObjectGenerator {
   std::optional<std::vector<std::shared_ptr<interface::Light>>> lights;
   float size{0.5f};
   float mass{1.f};
+  // Texture-coordinate multiplier (plane only). The default repeats the
+  // texture every 2 world units on both axes; use e.g. {1, 0.5} for a
+  // texture twice as tall as it is wide so it isn't squashed.
+  glm::vec2 uvScale{1.f, 1.f};
   std::string name;
 };
 struct MeshInput {

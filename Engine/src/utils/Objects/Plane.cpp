@@ -15,15 +15,18 @@ auto ObjectGenerator::plane(input::ObjectGenerator input)
 -> std::shared_ptr<omega::geometry::Object> {
   // set up vertex data (and buffer(s)) and configure vertex attributes
   // ------------------------------------------------------------------
+  // Texture repeats every 2 world units by default (UV runs 0..size across
+  // the 2*size plane); uvScale stretches or compresses that per axis.
+  const float u = input.size * input.uvScale.x;
+  const float v = input.size * input.uvScale.y;
   float vertices[] = {
 	  // positions          // normals           // texture coords
-	  -input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, 0.0f, input
-		  .size, // Start
+	  -input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, 0.0f, v, // Start
 	  -input.size, 0.f, input.size, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
-	  input.size, 0.f, input.size, 0.0f, 1.0f, 0.0f, input.size, 0.0f,
-	  input.size, 0.f, input.size, 0.0f, 1.0f, 0.0f, input.size, 0.0f,
-	  input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, input.size, input.size,
-	  -input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, 0.0f, input.size};
+	  input.size, 0.f, input.size, 0.0f, 1.0f, 0.0f, u, 0.0f,
+	  input.size, 0.f, input.size, 0.0f, 1.0f, 0.0f, u, 0.0f,
+	  input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, u, v,
+	  -input.size, 0.f, -input.size, 0.0f, 1.0f, 0.0f, 0.0f, v};
 
   unsigned int VBO, cubeVAO;
   glGenVertexArrays(1, &cubeVAO);

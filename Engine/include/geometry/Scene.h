@@ -67,6 +67,11 @@ public:
 	return cameras_.size() - 1;
   }
 
+  // The shader set by shaders() (or, failing that, the first object's), and
+  // the scene's lights: for objects added after loading.
+  std::shared_ptr<Shader> defaultShader() const;
+  const std::vector<std::shared_ptr<Light>>& sceneLights() const { return lights_; }
+
   auto setCurrentCamera(unsigned int index) -> void;
   auto currentCamera() -> std::shared_ptr<Camera> { return cameras_[current_camera_]; }
 

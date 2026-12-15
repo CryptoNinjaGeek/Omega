@@ -17,7 +17,7 @@ public:
   PortalViewCamera(std::shared_ptr<Camera> baseCamera, const glm::mat4& customView);
   
   // Override view matrix to use custom portal view
-  glm::mat4 viewMatrix() const;
+  glm::mat4 viewMatrix() const override;
   glm::mat4x4 projectionMatrix();
 
 private:

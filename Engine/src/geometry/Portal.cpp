@@ -86,6 +86,24 @@ bool Portal::isPointInFront(const glm::vec3& point) const {
   return dot > 0.0f;
 }
 
+bool Portal::didCross(const glm::vec3& from, const glm::vec3& to,
+                      float margin) const {
+  // Signed distances to the trigger plane (the portal plane pushed `margin`
+  // toward the front side). Crossing = front side before, on/behind after.
+  const float dFrom = glm::dot(from - position_, normal_) - margin;
+  const float dTo = glm::dot(to - position_, normal_) - margin;
+  if (!(dFrom > 0.0f && dTo <= 0.0f)) {
+    return false;
+  }
+
+  // Where the movement meets the trigger plane, in portal-local 2D.
+  const float t = dFrom / (dFrom - dTo);
+  const glm::vec3 hit = from + t * (to - from);
+  const glm::vec3 local = hit - position_;
+  return std::abs(glm::dot(local, right_)) <= width_ * 0.5f &&
+         std::abs(glm::dot(local, up_)) <= height_ * 0.5f;
+}
+
 float Portal::distanceToPlane(const glm::vec3& point) const {
   // Calculate signed distance from point to portal plane
   glm::vec3 toPoint = point - position_;
