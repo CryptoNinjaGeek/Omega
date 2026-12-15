@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(Rooms 
 		VERSION 1.0 
-		DESCRIPTION "Rooms demo for omega engine - two rooms and a hallway joined by doorway portals"
+		DESCRIPTION "Rooms demo for omega engine - a space-station corridor maze with airlock portals"
 		LANGUAGES CXX )
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
