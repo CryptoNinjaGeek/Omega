@@ -18,8 +18,11 @@
 // Keeping it minimal is the point: this is the "walk around and eyeball the
 // heightmap" checkpoint that proves the terrain plumbing works end-to-end.
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <filesystem>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
 #include <random>
@@ -521,18 +524,32 @@ class OutdoorWindow : public Window {
       return;
     }
 
-    const std::array<const char*, 5> trees = {
+    // Kenney palette trees plus the textured ones from tools/modelgen
+    // (tree-pine / -oak / -autumn / -birch). Both sets share the same
+    // origin-at-trunk-base convention and roughly the same ~2.4 unit height,
+    // so one scale range and one collider shrink fits all of them.
+    const std::array<const char*, 9> trees = {
         ":/models/tree.glb",
         ":/models/tree-high.glb",
         ":/models/tree-crooked.glb",
         ":/models/tree-high-crooked.glb",
         ":/models/tree-high-round.glb",
+        ":/models/tree-pine.glb",
+        ":/models/tree-oak.glb",
+        ":/models/tree-autumn.glb",
+        ":/models/tree-birch.glb",
     };
-    const std::array<const char*, 3> rocks = {
+    const std::array<const char*, 5> rocks = {
         ":/models/rock-small.glb",
         ":/models/rock-wide.glb",
         ":/models/rock-large.glb",
+        ":/models/rock-tall.glb",
+        ":/models/rock-pile.glb",
     };
+
+    // The sheep pen goes down first so the scatter passes below can keep
+    // trees and rocks out of it.
+    buildSheepPen();
 
     std::mt19937 rng(1337);
     // Stay well inside the island-falloff radius (~0.75 normalized → ~0.75 *
@@ -545,8 +562,10 @@ class OutdoorWindow : public Window {
                                               glm::two_pi<float>());
     std::uniform_real_distribution<float> treeScale(0.9f, 1.8f);
     std::uniform_real_distribution<float> rockScale(0.5f, 1.6f);
-    std::uniform_int_distribution<int> treeIdx(0, 4);
-    std::uniform_int_distribution<int> rockIdx(0, 2);
+    std::uniform_int_distribution<int> treeIdx(
+        0, static_cast<int>(trees.size()) - 1);
+    std::uniform_int_distribution<int> rockIdx(
+        0, static_cast<int>(rocks.size()) - 1);
 
     // Band windows (see terrain.fs: bandLowMax=5, bandMidMax=25). The tree
     // window is intentionally narrower than [5, 25] so trees don't crowd
@@ -576,6 +595,7 @@ class OutdoorWindow : public Window {
       if (y < kTreeMinY || y > kTreeMaxY) continue;
       const glm::vec3 n = heightmap_->normalAtWorld(pos.x, pos.z);
       if ((1.0f - n.y) > kMaxTreeSlope) continue;
+      if (insidePen(pos.x, pos.z, 3.0f)) continue;
       // Place the base of the tree exactly on the sampled ground height.
       // The glb models' local origin is at the trunk base (same as the
       // Basic demo places them at pos.y = 0 on its y = 0 ground plane), so
@@ -597,6 +617,7 @@ class OutdoorWindow : public Window {
       glm::vec3 pos(plane(rng), 0.0f, plane(rng));
       const float y = heightmap_->heightAtWorld(pos.x, pos.z);
       if (y < kRockMinY) continue;
+      if (insidePen(pos.x, pos.z, 2.0f)) continue;
       pos.y = y;  // same rationale as the tree case — don't sink below mesh
       if (placeModel(rocks[rockIdx(rng)], pos, yaw(rng), rockScale(rng),
                      kRockPropRadiusScale)) {
@@ -604,11 +625,135 @@ class OutdoorWindow : public Window {
       }
     }
 
+    // Generic scatter pass for everything below the tree/rock tier: pick a
+    // random point, keep it if it lands inside [minY, maxY] on a slope no
+    // steeper than `maxSlope` and outside the sheep pen, then place a random
+    // model from `models`. `radiusScale` 0 means pure decoration (no
+    // collider) — flowers and mushrooms shouldn't stop the player.
+    auto scatter = [&](std::initializer_list<const char*> models, int attempts,
+                       float minY, float maxY, float maxSlope, float minScale,
+                       float maxScale, float radiusScale) {
+      const std::vector<const char*> list(models);
+      std::uniform_int_distribution<int> pick(
+          0, static_cast<int>(list.size()) - 1);
+      std::uniform_real_distribution<float> scale(minScale, maxScale);
+      int placed = 0;
+      for (int i = 0; i < attempts; ++i) {
+        glm::vec3 pos(plane(rng), 0.0f, plane(rng));
+        const float y = heightmap_->heightAtWorld(pos.x, pos.z);
+        if (y < minY || y > maxY) continue;
+        const glm::vec3 n = heightmap_->normalAtWorld(pos.x, pos.z);
+        if ((1.0f - n.y) > maxSlope) continue;
+        if (insidePen(pos.x, pos.z, 1.0f)) continue;
+        pos.y = y;
+        if (placeModel(list[pick(rng)], pos, yaw(rng), scale(rng),
+                       radiusScale)) {
+          ++placed;
+        }
+      }
+      return placed;
+    };
+
+    // Snow-dusted pines on the rock/snow band above the grass (terrain.fs
+    // switches to snow above bandMidMax = 25), with a few plain pines mixed
+    // in where the two bands blend.
+    const int alpinePlaced = scatter(
+        {":/models/tree-pine-snow.glb", ":/models/tree-pine-snow.glb",
+         ":/models/tree-pine.glb"},
+        900, 23.0f, 45.0f, kMaxTreeSlope, 0.9f, 1.7f, kTreePropRadiusScale);
+
+    // Ground clutter on the grass band. Sizes are in the same ~1 unit = 1 m
+    // space as the trees: a bush ends up ~1 m tall, flowers ~0.4 m.
+    const int bushesPlaced = scatter(
+        {":/models/bush.glb", ":/models/bush.glb", ":/models/bush-berries.glb"},
+        1400, kTreeMinY, kTreeMaxY, kMaxTreeSlope, 0.9f, 1.6f, 0.45f);
+    const int flowersPlaced = scatter({":/models/flowers.glb"}, 1600, kTreeMinY,
+                                      20.0f, 0.25f, 0.9f, 1.4f, 0.0f);
+    const int mushroomsPlaced = scatter({":/models/mushroom.glb"}, 600, 4.0f,
+                                        kTreeMaxY, 0.3f, 0.8f, 1.5f, 0.0f);
+    const int deadwoodPlaced = scatter(
+        {":/models/stump.glb", ":/models/log.glb"}, 700, kTreeMinY, kTreeMaxY,
+        0.3f, 1.0f, 1.6f, 0.5f);
+
     OMEGA_LOG_INFO("outdoor-demo",
-                   "Populated terrain with {} trees and {} rocks "
-                   "(attempts: {} / {}; {} obstacle spheres registered)",
-                   treesPlaced, rocksPlaced, kTreeAttempts, kRockAttempts,
+                   "Populated terrain with {} trees, {} alpine pines, {} rocks, "
+                   "{} bushes, {} flower patches, {} mushrooms, {} stumps/logs "
+                   "({} obstacle spheres registered)",
+                   treesPlaced, alpinePlaced, rocksPlaced, bushesPlaced,
+                   flowersPlaced, mushroomsPlaced, deadwoodPlaced,
                    obstacles_ ? obstacles_->size() : 0);
+  }
+
+  // A fenced sheep pen a short walk from the spawn point, built from
+  // fence.glb segments with a two-segment gap as a gate on its +Z side.
+  // Each segment registers a collider, so the player and the sheep both
+  // bump into the fence; the sheep are additionally fenced in by clamping
+  // their wander targets to the pen (see spawnPenSheep).
+  static constexpr float kFenceScale = 1.4f;   // one segment = 1.4 m wide
+  static constexpr int kFenceSegmentsPerSide = 8;
+  static constexpr float kPenHalf =
+      0.5f * kFenceScale * kFenceSegmentsPerSide;  // 5.6 m
+  glm::vec2 penCenter_{0.0f, 0.0f};
+
+  // Fence segments are placed flat at the ground height under their centre,
+  // so the pen needs level ground or the ends float / sink into the slope.
+  // Search outward in rings from a spot just ahead of the spawn (the camera
+  // starts at the origin looking toward +X/-Z) for the nearest footprint
+  // that is on the grass band and varies by less than 0.6 m in height.
+  glm::vec2 findPenSite() const {
+    const glm::vec2 preferred(11.0f, -11.0f);
+    for (float r = 0.0f; r <= 80.0f; r += 4.0f) {
+      const int steps = std::max(1, static_cast<int>(r * 1.5f));
+      for (int k = 0; k < steps; ++k) {
+        const float a = glm::two_pi<float>() * static_cast<float>(k) /
+                        static_cast<float>(steps);
+        const glm::vec2 c = preferred + r * glm::vec2(std::cos(a), std::sin(a));
+        float lo = 1e9f, hi = -1e9f;
+        for (int i = -2; i <= 2; ++i) {
+          for (int j = -2; j <= 2; ++j) {
+            const float h = heightmap_->heightAtWorld(
+                c.x + i * 0.5f * (kPenHalf + 1.0f),
+                c.y + j * 0.5f * (kPenHalf + 1.0f));
+            lo = std::min(lo, h);
+            hi = std::max(hi, h);
+          }
+        }
+        if (lo >= 3.0f && hi <= 20.0f && hi - lo <= 0.6f) return c;
+      }
+    }
+    return preferred;  // nothing level nearby; build it anyway
+  }
+
+  bool insidePen(float x, float z, float margin) const {
+    return std::abs(x - penCenter_.x) < kPenHalf + margin &&
+           std::abs(z - penCenter_.y) < kPenHalf + margin;
+  }
+
+  void buildSheepPen() {
+    penCenter_ = findPenSite();
+    int segments = 0;
+    for (int side = 0; side < 4; ++side) {
+      // side 0: -Z edge, 1: +Z edge (gate, faces the spawn), 2: -X, 3: +X
+      const bool alongX = side < 2;
+      const float edge = (side % 2 == 0) ? -kPenHalf : kPenHalf;
+      for (int i = 0; i < kFenceSegmentsPerSide; ++i) {
+        if (side == 1 && (i == kFenceSegmentsPerSide / 2 - 1 ||
+                          i == kFenceSegmentsPerSide / 2)) {
+          continue;  // gate
+        }
+        const float along = -kPenHalf + (i + 0.5f) * kFenceScale;
+        glm::vec3 pos(penCenter_.x + (alongX ? along : edge), 0.0f,
+                      penCenter_.y + (alongX ? edge : along));
+        pos.y = heightmap_->heightAtWorld(pos.x, pos.z);
+        if (placeModel(":/models/fence.glb", pos,
+                       alongX ? 0.0f : glm::half_pi<float>(), kFenceScale,
+                       0.6f)) {
+          ++segments;
+        }
+      }
+    }
+    OMEGA_LOG_INFO("outdoor-demo", "Sheep pen: {} fence segments at ({}, {})",
+                   segments, penCenter_.x, penCenter_.y);
   }
 
   // Spawn a pack of mixed animal NPCs on the grass band. Each species picks
@@ -642,7 +787,7 @@ class OutdoorWindow : public Window {
       float       collisionRadius;  // 0 → auto from model bounds
       float       bobFrequency;
     };
-    const std::array<SpeciesDef, 12> species = {{
+    const std::array<SpeciesDef, 13> species = {{
         {":/models/animals/animal-fox.glb",      1.0f, 2.2f, 20.f, 0.0f, 12.f},
         {":/models/animals/animal-deer.glb",     1.1f, 2.0f, 22.f, 0.0f, 10.f},
         {":/models/animals/animal-bunny.glb",    0.6f, 2.4f, 10.f, 0.0f, 14.f},
@@ -655,6 +800,7 @@ class OutdoorWindow : public Window {
         {":/models/animals/animal-hog.glb",      1.0f, 1.7f, 16.f, 0.0f, 10.f},
         {":/models/animals/animal-panda.glb",    1.0f, 1.3f, 12.f, 0.0f,  8.f},
         {":/models/animals/animal-chick.glb",    0.4f, 1.8f,  6.f, 0.0f, 18.f},
+        {":/models/animals/animal-sheep.glb",    0.9f, 1.2f, 12.f, 0.0f,  9.f},
     }};
 
     // Kenney mini-character pack (character-a .. character-r). All 18 variants
@@ -787,10 +933,41 @@ class OutdoorWindow : public Window {
       if (attemptSpawn(def)) ++charactersSpawned;
     }
 
+    // A small flock inside the sheep pen. Same Npc path as the roaming
+    // animals, but the wander-target clamp (fenceCenter / halfExtentXZ) is
+    // the pen interior instead of the island, so they graze in place.
+    int penSheep = 0;
+    if (auto sheep = Loader::loadModelPreTransformed(
+            ":/models/animals/animal-sheep.glb")) {
+      constexpr int kPenFlock = 5;
+      const float inner = kPenHalf - 1.2f;
+      std::uniform_real_distribution<float> inPen(-inner, inner);
+      for (int i = 0; i < kPenFlock; ++i) {
+        const glm::vec2 xz(penCenter_.x + inPen(rng),
+                           penCenter_.y + inPen(rng));
+        NpcParams p;
+        p.scale            = 0.9f;
+        p.moveSpeed        = 0.8f;
+        p.wanderRadius     = 4.0f;
+        p.collisionRadius  = 0.0f;
+        p.bobFrequency     = 9.0f;
+        p.maxWalkableSlope = 0.0f;
+        p.fenceCenter      = glm::vec3(penCenter_.x, 0.0f, penCenter_.y);
+        p.halfExtentXZ     = glm::vec2(inner);
+        p.groundOffset     = 0.0f;
+        auto npc = Npc::spawn(sheep, propShader_, heightmap_, xz, p,
+                              ":/models/animals/animal-sheep.glb");
+        if (!npc) continue;
+        scene_->add(npc->root());
+        npcs_.push_back(std::move(npc));
+        ++penSheep;
+      }
+    }
+
     OMEGA_LOG_INFO("outdoor-demo",
-                   "Spawned {} animal NPCs across {} species and {} "
-                   "character NPCs across {} variants",
-                   animalsSpawned, species.size(),
+                   "Spawned {} animal NPCs across {} species, {} sheep in "
+                   "the pen and {} character NPCs across {} variants",
+                   animalsSpawned, species.size(), penSheep,
                    charactersSpawned, characters.size());
   }
 
@@ -807,9 +984,10 @@ class OutdoorWindow : public Window {
         << "(no double-jump), ground-follow resumes on landing.\n"
         << "\n"
         << "Wandering animal NPCs (fox, deer, bunny, cow, dog, pig, cat,\n"
-        << "elephant, giraffe, hog, panda, chick) plus a cast of human\n"
+        << "elephant, giraffe, hog, panda, chick, sheep) plus a cast of human\n"
         << "character variants roam the grass band with sphere-sphere\n"
-        << "collision avoidance and procedural walk-bob.\n"
+        << "collision avoidance and procedural walk-bob. A sheep pen sits\n"
+        << "on level grass near the spawn point.\n"
         << "==============================================================\n"
         << std::endl;
   }
