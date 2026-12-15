@@ -89,7 +89,9 @@ std::shared_ptr<Scene> PortalSceneLoader::loadFromString(const std::string& json
     }
     
     // Load shaders
-    auto shader = Shader::fromFile(4, 2, ":/shaders/core.vs", "./core.fs");
+    // `:/` goes through FileSystem's disk overlay (bin/core.fs, exeDir) and
+    // then resources.zip, so this works regardless of the process cwd.
+    auto shader = Shader::fromFile(4, 2, ":/shaders/core.vs", ":/shaders/core.fs");
     shader->setInt("texture1", 0);
     
     auto plainShader = Shader::fromFile(4, 2, ":/shaders/plain.vs", ":/shaders/plain.fs");

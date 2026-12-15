@@ -23,7 +23,40 @@ using namespace omega::render;
 using namespace omega::geometry;
 using namespace std;
 
+namespace {
+
+// Directory (with trailing '/') of the model being imported, so material
+// texture paths can be resolved against it. Set by the loadModel* entry
+// points; processNode/processMesh run synchronously inside them.
+thread_local std::string g_modelDir;
+
+std::string directoryOf(const std::string &path) {
+  const auto slash = path.find_last_of('/');
+  return slash == std::string::npos ? std::string{} : path.substr(0, slash + 1);
+}
+
+// Model formats (glTF, FBX, ...) store texture paths relative to the model
+// file, e.g. `Textures/colormap.png` inside `:/models/animals/`. Prefer that
+// location; fall back to the raw path so absolute or cwd-relative references
+// keep working. Lookups are cached because every mesh of a model usually
+// points at the same texture.
+std::string resolveTexturePath(const std::string &texPath) {
+  if (g_modelDir.empty() || texPath.empty() || texPath.front() == '/' ||
+      texPath.front() == '*' /* embedded texture */ || texPath.starts_with(":/"))
+    return texPath;
+
+  const std::string candidate = g_modelDir + texPath;
+  static std::map<std::string, bool> exists;
+  auto it = exists.find(candidate);
+  if (it == exists.end())
+    it = exists.emplace(candidate, omega::fs::instance()->data(candidate).size() > 0).first;
+  return it->second ? candidate : texPath;
+}
+
+}  // namespace
+
 auto Loader::loadModel(std::string path) -> ObjectNodePtr {
+  g_modelDir = directoryOf(path);
   auto bytes = fs::instance()->data(path);
   auto ext = fs::instance()->extension(path);
   auto tree = std::make_shared<ObjectNode>();
@@ -53,6 +86,7 @@ auto Loader::loadModel(std::string path) -> ObjectNodePtr {
 }
 
 auto Loader::loadModelPreTransformed(std::string path) -> ObjectNodePtr {
+  g_modelDir = directoryOf(path);
   auto bytes = fs::instance()->data(path);
   auto ext = fs::instance()->extension(path);
 
@@ -289,10 +323,11 @@ std::map<std::string, std::shared_ptr<Texture>> Loader::loadMaterialTextures(aiM
 	aiString str;
 	mat->GetTexture(type, i, &str);
 
-	if (!texture->load(str.C_Str()))
+	const std::string texPath = resolveTexturePath(str.C_Str());
+	if (!texture->load(texPath))
 	  continue;
 
-	textures[str.C_Str()] = texture;
+	textures[texPath] = texture;
   }
   return textures;
 }

@@ -10,7 +10,7 @@ CMakeCache*
 *.vcxproj*
 *.sln
 *.dir
-*.vs
+.vs/
 x64
 Debug
 Bin64-Debug/*.*
