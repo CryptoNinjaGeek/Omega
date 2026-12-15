@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <vector>
 
 #ifdef __APPLE__
@@ -70,7 +71,10 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
                  "Movement:   WASD / mouse look  |  ESC quit\n"
                  "Pipeline:   P   toggle stencil <-> FBO\n"
                  "Depth:      1/2/3/4  max portal recursion (cur: {})\n"
-                 "Doors:      O   cycle & toggle a closed sliding door\n"
+                 "Doors:      walk through any open doorway into the next room\n"
+                 "            O   cycle & toggle a closed sliding door\n"
+                 "Start room: free-standing mirror (dirty glass) and a\n"
+                 "            security monitor on the west wall (cracked)\n"
                  "Portals:    R   toggle portal rendering entirely\n"
                  "Stats:      L   log last-frame cull/draw counters\n"
                  "Help:       H or F1   reprint this banner\n"
@@ -151,12 +155,86 @@ CastleWindow::CastleWindow(bool useStencilPortals,
 
 void CastleWindow::process() {
   if (scene_) scene_->process(m_deltaTime);
+  if (capture_) advanceCapture();
   Window::process();
+  carryThroughDoorways();
+}
+
+void CastleWindow::mouseMoveEvent(float x, float y) {
+  if (capture_) return;
+  Window::mouseMoveEvent(x, y);
+}
+
+void CastleWindow::advanceCapture() {
+  if (!camera_) return;
+  if (!capturePosed_) {
+    const glm::vec3 delta = capture_->position - camera_->currentPosition();
+    camera_->applyRigidTransform(glm::translate(glm::mat4(1.0f), delta));
+    camera_->setOrientation(capture_->yaw, capture_->pitch);
+    lastCameraPosition_.reset();
+    capturePosed_ = true;
+    return;
+  }
+  captureElapsed_ += m_deltaTime;
+  if (captureElapsed_ < capture_->walkSeconds) {
+    camera_->processKeyboard(omega::render::FORWARD, m_deltaTime);
+  } else if (captureElapsed_ > capture_->walkSeconds + 0.75f) {
+    captureNow_ = true;  // settled: save after this frame renders
+  }
+}
+
+void CastleWindow::saveFrame(const std::string &path) const {
+  GLint vp[4];
+  glGetIntegerv(GL_VIEWPORT, vp);
+  const int w = vp[2], h = vp[3];
+  std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 4);
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, pixels.data());
+
+  // Uncompressed 32-bit TGA, rows bottom-up — exactly what GL returns.
+  unsigned char header[18] = {};
+  header[2] = 2;
+  header[12] = w & 0xFF; header[13] = (w >> 8) & 0xFF;
+  header[14] = h & 0xFF; header[15] = (h >> 8) & 0xFF;
+  header[16] = 32;
+  header[17] = 8;
+  std::ofstream out(path, std::ios::binary);
+  out.write(reinterpret_cast<const char *>(header), sizeof header);
+  out.write(reinterpret_cast<const char *>(pixels.data()),
+            static_cast<std::streamsize>(pixels.size()));
+  OMEGA_LOG_INFO("castle-demo", "Saved {}x{} capture to {}", w, h, path);
+}
+
+void CastleWindow::carryThroughDoorways() {
+  auto pr = scene_ ? scene_->getPortalRenderer() : nullptr;
+  if (!pr || !camera_) return;
+
+  if (lastCameraPosition_) {
+    if (auto crossed = pr->carryThroughPortals(*camera_, *lastCameraPosition_)) {
+      for (const auto &[id, p] : portalsById_) {
+        if (p == crossed) {
+          OMEGA_LOG_INFO("castle-demo", "Walked through '{}'", id);
+          break;
+        }
+      }
+    }
+  }
+  // Read after the check: a crossing has just moved the camera.
+  lastCameraPosition_ = camera_->currentPosition();
 }
 
 bool CastleWindow::render() {
   if (scene_) scene_->render();
-  return Window::render();
+  const bool result = Window::render();
+  if (captureNow_) {
+    const glm::vec3 p = camera_->currentPosition();
+    const glm::vec3 f = camera_->front();
+    OMEGA_LOG_INFO("castle-demo", "Capture camera at ({:.2f}, {:.2f}, {:.2f}) facing ({:.2f}, {:.2f}, {:.2f})",
+                   p.x, p.y, p.z, f.x, f.y, f.z);
+    saveFrame(capture_->path);
+    quit();
+  }
+  return result;
 }
 
 void CastleWindow::keyEvent(int state, int key, int modifier, bool repeat) {

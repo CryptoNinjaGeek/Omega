@@ -143,6 +143,9 @@ protected:
   ObjectType type_{ObjectType::Array};
 
   reactphysics3d::RigidBody *body_{nullptr};
+  // Model scale at physics setup: a body's transform has none, so it is
+  // re-applied when the body drives the model matrix.
+  glm::vec3 bodyScale_{1.0f};
   physics::PhysicsObject physicsObject_;
   reactphysics3d::Collider *collider_{nullptr};
 

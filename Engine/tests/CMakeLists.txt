@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(oEngineTests
         PortalTransformTest.cpp
         PortalCameraTest.cpp
+        PortalTraversalTest.cpp
         FrustumTest.cpp
         LogTest.cpp
         ObjectBoundingSphereTest.cpp

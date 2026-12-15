@@ -160,6 +160,8 @@ auto Object::setupPhysics(reactphysics3d::PhysicsWorld* world,
     decomposedScale = glm::vec3(1.0f, 1.0f, 1.0f);
   }
   
+  bodyScale_ = decomposedScale;
+
   // Create transform from position and rotation (scale is handled by collider size)
   reactphysics3d::Transform transform;
   transform.setPosition(reactphysics3d::Vector3(translation.x, translation.y, translation.z));
@@ -173,14 +175,17 @@ auto Object::setupPhysics(reactphysics3d::PhysicsWorld* world,
   transform = reactphysics3d::Transform::identity();
   switch (physicsObject_.colliderType) {
     case physics::ColliderType::BOX:
+      // boundingBox is in the mesh's own units; the model scale sizes it.
       shape = physicsCommon->createBoxShape(reactphysics3d::Vector3(
-          physicsObject_.boundingBox.x, physicsObject_.boundingBox.y,
-          physicsObject_.boundingBox.z));
+          physicsObject_.boundingBox.x * decomposedScale.x,
+          physicsObject_.boundingBox.y * decomposedScale.y,
+          physicsObject_.boundingBox.z * decomposedScale.z));
       break;
     case physics::ColliderType::PLANE:
       shape = physicsCommon->createBoxShape(reactphysics3d::Vector3(
-          physicsObject_.boundingBox.x, physicsObject_.boundingBox.y,
-          physicsObject_.boundingBox.z));
+          physicsObject_.boundingBox.x * decomposedScale.x,
+          physicsObject_.boundingBox.y * decomposedScale.y,
+          physicsObject_.boundingBox.z * decomposedScale.z));
       /*	transform.setPosition(reactphysics3d::Vector3(-1.f*physicsObject_.boundingBox.x,
                                                                                                         -1.f*physicsObject_.boundingBox.y,
                                                                                                         -1.f*physicsObject_.boundingBox.z));*/
@@ -209,7 +214,8 @@ auto Object::process() -> void {
     auto transform = body_->getTransform();
     float mat[16];
     transform.getOpenGLMatrix(mat);
-    model_ = glm::make_mat4(mat);
+    // A body's transform has no scale; put the object's own back on.
+    model_ = glm::make_mat4(mat) * glm::scale(glm::mat4(1.0f), bodyScale_);
   }
 }
 

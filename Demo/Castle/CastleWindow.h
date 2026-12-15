@@ -14,6 +14,7 @@
 // physics beyond the static colliders the loader emits for the floor.
 
 #include <map>
+#include <optional>
 #include <memory>
 #include <string>
 
@@ -40,6 +41,20 @@ class CastleWindow : public omega::render::Window {
 
   void process() override;
   bool render() override;
+  void mouseMoveEvent(float x, float y) override;
+
+  // Scripted screenshot (--capture): put the camera at `position` facing
+  // `yaw`/`pitch`, optionally walk forward for `walkSeconds` (to go through
+  // a doorway), then save the frame as a TGA and quit. Mouse look is
+  // ignored meanwhile so the shot is reproducible.
+  struct Capture {
+    std::string path;
+    glm::vec3 position{0.0f, 2.0f, 0.0f};
+    float yaw{-90.0f};
+    float pitch{0.0f};
+    float walkSeconds{0.0f};
+  };
+  void setCapture(const Capture &capture) { capture_ = capture; }
 
   void keyEvent(int state, int key, int modifier, bool repeat) override;
 
@@ -50,6 +65,8 @@ class CastleWindow : public omega::render::Window {
   void setRecursionDepth(int depth);
   void togglePortalRendererEnabled();
   void cycleClosedDoor();   // Toggle the "currently focused" closed door
+  // Walk-through doorways: teleport the player when they cross one.
+  void carryThroughDoorways();
   void logRenderStats();
 
   std::shared_ptr<omega::geometry::Portal> portal(const std::string &id) const;
@@ -58,6 +75,15 @@ class CastleWindow : public omega::render::Window {
   std::shared_ptr<omega::geometry::Scene> scene_;
   std::shared_ptr<omega::render::CameraFPS> camera_;
   std::map<std::string, std::shared_ptr<omega::geometry::Portal>> portalsById_;
+  std::optional<Capture> capture_;
+  float captureElapsed_{0.0f};
+  bool capturePosed_{false};
+  bool captureNow_{false};
+  void advanceCapture();
+  void saveFrame(const std::string &path) const;
+
+  // Camera position last frame, for doorway crossing tests.
+  std::optional<glm::vec3> lastCameraPosition_;
 
   bool useStencilPortals_{false};
   int  recursionDepth_{2};

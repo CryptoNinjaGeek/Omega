@@ -7,6 +7,7 @@
 #include <render/PortalCamera.h>
 #include <render/PortalViewCamera.h>
 #include <algorithm>
+#include <cmath>
 #include <render/Shader.h>
 #include <render/Texture.h>
 #include <system/Log.h>
@@ -90,10 +91,22 @@ void PortalRenderer::renderPortals(std::shared_ptr<Scene> scene,
   // rendering surfaces. Each portal carries its own `destination_`; mirrors
   // (dest == self) and doorways are both handled by `renderPortalViewRecursive`
   // via `PortalCamera::calculatePortalViewUnified`.
+  //
+  // Screens go first: their pictures don't depend on the viewer, so the
+  // mirror and doorway views rendered next can show them (see
+  // drawScreensInto). That also means a screen is refreshed even when only
+  // its reflection is in sight, so they render whenever enabled and on.
   for (auto& portal : portals_) {
-    if (shouldRenderPortal(portal, playerCamera, 0)) {
-      renderPortalViewRecursive(portal, scene, playerCamera, 0);
+    if (portal && portal->isScreen() && portal->isEnabled() &&
+        portal->isOpen()) {
+      renderScreenView(portal, scene, playerCamera);
     }
+  }
+  for (auto& portal : portals_) {
+    if (portal->isScreen() || !shouldRenderPortal(portal, playerCamera, 0)) {
+      continue;
+    }
+    renderPortalViewRecursive(portal, scene, playerCamera, 0);
   }
   
   // Ensure viewport is restored to window size after portal view rendering
@@ -114,7 +127,11 @@ void PortalRenderer::renderPortalSurfaces(std::shared_ptr<Camera> playerCamera,
   // Phase 2: Render portal surfaces (forward rendering) - AFTER main scene
   // Render portal surfaces AFTER the main scene so they appear on top.
   for (auto& portal : portals_) {
-    if (portal && portal->isVisible() && portal->isEnabled()) {
+    // Portals are one-sided: from behind, a wall doorway is outside its
+    // room and a free-standing mirror shows its frame's back. This also
+    // hides the doorway you just stepped out of after a traversal.
+    if (portal && portal->isVisible() && portal->isEnabled() &&
+        portal->isPointInFront(playerCamera->position())) {
       renderPortalSurface(portal, playerCamera, portalShader);
     }
   }
@@ -225,12 +242,107 @@ void PortalRenderer::renderPortalView(std::shared_ptr<Portal> sourcePortal,
   // the tree.
   const glm::vec4 destPlane = destPortal->getClippingPlane();
   scene->setActiveClippingPlane(destPlane, true);
+  // (Mirror views wind triangles the other way; Scene::render handles it.)
   scene->render(portalCamera);
+  drawScreensInto(portalCamera, destPortal.get());
   scene->setActiveClippingPlane(glm::vec4(0.0f, 1.0f, 0.0f, 0.0f), false);
 
   OMEGA_GL_CHECK("portal/renderPortalView: after scene render");
 
   framebuffer->unbind();
+}
+
+void PortalRenderer::renderScreenView(std::shared_ptr<Portal> screen,
+                                      std::shared_ptr<Scene> scene,
+                                      std::shared_ptr<Camera> playerCamera) {
+  auto framebuffer = screen->getFramebuffer();
+  if (!framebuffer || !framebuffer->isComplete() || !scene || !playerCamera) {
+    return;
+  }
+
+  // The screen shows its own camera's picture mapped onto its face (UV
+  // sampling in portal.fs), so render at the framebuffer's own shape — the
+  // scene file sizes it to match the screen.
+  const ScreenCamera& cam = screen->getScreenCamera();
+  const glm::mat4 view =
+      glm::lookAt(cam.position, cam.target, glm::vec3(0.0f, 1.0f, 0.0f));
+  auto screenCamera = std::make_shared<PortalViewCamera>(playerCamera, view);
+  screenCamera->setPerspective(cam.fov,
+                               static_cast<float>(framebuffer->getWidth()),
+                               static_cast<float>(framebuffer->getHeight()),
+                               cam.nearPlane, cam.farPlane);
+
+  framebuffer->bind();
+  framebuffer->clear(0.0f, 0.0f, 0.0f, 1.0f);
+  scene->setActiveClippingPlane(glm::vec4(0.0f, 1.0f, 0.0f, 0.0f), false);
+  scene->render(screenCamera);
+  OMEGA_GL_CHECK("portal/renderScreenView: after scene render");
+  framebuffer->unbind();
+}
+
+void PortalRenderer::drawScreensInto(std::shared_ptr<Camera> viewCamera,
+                                     const Portal* clipPortal) {
+  // Draw screen surfaces into the view being rendered (a mirror or doorway
+  // view), so a monitor shows its live picture in a reflection too. Only
+  // screens are safe here: a doorway's or mirror's texture is aligned to
+  // the player's own view, but a screen's picture is mapped onto its face.
+  const bool mirrored = isMirroredView(viewCamera->viewMatrix());
+  for (const auto& screen : portals_) {
+    if (!screen || !screen->isScreen() || !screen->isVisible() ||
+        !screen->isEnabled() || !screen->isOpen()) {
+      continue;
+    }
+    // Skip screens behind the view's clip plane (the portal's own back
+    // side) or facing away from the viewer.
+    if (clipPortal && !clipPortal->isPointInFront(screen->getPosition())) {
+      continue;
+    }
+    if (!screen->isPointInFront(viewCamera->position())) {
+      continue;
+    }
+    if (mirrored) glFrontFace(GL_CW);
+    renderPortalSurface(screen, viewCamera, nullptr);
+    if (mirrored) glFrontFace(GL_CCW);
+  }
+}
+
+std::shared_ptr<Portal> PortalRenderer::carryThroughPortals(
+    Camera& camera, const glm::vec3& previousPosition) const {
+  const glm::vec3 current = camera.currentPosition();
+  // Trigger while the whole near-plane rectangle is still in front of the
+  // portal: its corners reach sqrt(1 + tan^2(fovy/2) * (1 + aspect^2))
+  // near-distances from the eye. Any closer and, approaching at an angle,
+  // the near plane would cut the portal surface and flash what's behind it.
+  const float t = std::tan(glm::radians(camera.fov()) * 0.5f);
+  const float aspect = camera.aspectRatio();
+  const float margin =
+      camera.nearPlane() * std::sqrt(1.0f + t * t * (1.0f + aspect * aspect));
+  for (const auto& portal : portals_) {
+    if (!portal || !portal->isEnabled() ||
+        !portal->didCross(previousPosition, current, margin)) {
+      continue;
+    }
+    auto dest = portal->getDestination();
+    const bool walkable = dest && !portal->isMirror() && !portal->isScreen() &&
+                          portal->isOpen() && portal->isPassable();
+    if (walkable) {
+      camera.applyRigidTransform(
+          PortalCamera::doorwayTransform(*portal, *dest));
+      return portal;
+    }
+    // Closed doors, mirrors and screens are solid: put the camera back on
+    // the trigger plane. Walls behind wall-mounted ones may have a
+    // collision hole for their doorway, and free-standing mirrors have no
+    // collider of their own.
+    // (1 mm beyond it, so next frame's movement starts strictly in front
+    // and pushing on keeps being caught.)
+    const float depth = margin + 0.001f -
+        glm::dot(current - portal->getPosition(), portal->getNormal());
+    camera.applyRigidTransform(
+        glm::translate(glm::mat4(1.0f), portal->getNormal() * depth));
+    return nullptr;
+  }
+  return nullptr;
 }
 
 void PortalRenderer::renderPortalSurface(std::shared_ptr<Portal> portal,
@@ -369,6 +481,34 @@ void PortalRenderer::renderPortalSurface(std::shared_ptr<Portal> portal,
     glUniform3f(mirrorTintLoc, tint.x, tint.y, tint.z);
   }
 
+  // Screens show their camera's picture on their face (surface UVs);
+  // doorways and mirrors are windows (screen-space lookup).
+  const GLint surfaceUvLoc = glGetUniformLocation(currentProgram, "useSurfaceUV");
+  if (surfaceUvLoc >= 0) {
+    glUniform1i(surfaceUvLoc, portal->isScreen() ? 1 : 0);
+  }
+
+  // Optional image overlay (cracked / dirty glass), on texture unit 1.
+  const auto overlay = portal->getOverlayTexture();
+  const GLint hasOverlayLoc = glGetUniformLocation(currentProgram, "hasOverlay");
+  if (hasOverlayLoc >= 0) {
+    glUniform1i(hasOverlayLoc, overlay ? 1 : 0);
+  }
+  // The sampler always names a unit with a texture bound (unit 0 when
+  // there's no overlay) so drivers don't flag an unloadable texture.
+  const GLint overlayTexLoc =
+      glGetUniformLocation(currentProgram, "overlayTexture");
+  if (overlayTexLoc >= 0) glUniform1i(overlayTexLoc, overlay ? 1 : 0);
+  if (overlay) {
+    overlay->activate(1);
+    const GLint overlayOpacityLoc =
+        glGetUniformLocation(currentProgram, "overlayOpacity");
+    if (overlayOpacityLoc >= 0) {
+      glUniform1f(overlayOpacityLoc, portal->getOverlayOpacity());
+    }
+    glActiveTexture(GL_TEXTURE0);
+  }
+
   OMEGA_GL_CHECK("portal/renderPortalSurface: after setting uniforms");
 
   glEnable(GL_DEPTH_TEST);
@@ -385,6 +525,11 @@ void PortalRenderer::renderPortalSurface(std::shared_ptr<Portal> portal,
   glBindVertexArray(0);
   OMEGA_GL_CHECK("portal/renderPortalSurface: after draw");
 
+  if (overlay) {
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+  }
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
@@ -551,6 +696,9 @@ void PortalRenderer::drawPortalQuadStencilOnly(
   stencilOnlyShader_->setMat4fv("view", view);
   stencilOnlyShader_->setMat4fv("model", model);
 
+  // Seen through a mirror, the quad winds the other way (see Scene::render).
+  const bool mirrored = isMirroredView(view);
+  if (mirrored) glFrontFace(GL_CW);
   glBindVertexArray(vao);
   if (type == ObjectType::Elements) {
     glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
@@ -558,6 +706,7 @@ void PortalRenderer::drawPortalQuadStencilOnly(
     glDrawArrays(GL_TRIANGLES, 0, count);
   }
   glBindVertexArray(0);
+  if (mirrored) glFrontFace(GL_CCW);
 }
 
 void PortalRenderer::drawDepthClearFullscreenQuad() {
@@ -581,6 +730,9 @@ std::vector<std::shared_ptr<Portal>> PortalRenderer::gatherVisiblePortals(
     if (portal == peerPortal) return;
     if (peerPortal && portal == peerPortal->getDestination()) return;
     if (!portal->isOpen() || !portal->isEnabled()) return;
+    // Screens have no destination to recurse into; the stencil pipeline
+    // only does doorways and mirrors.
+    if (portal->isScreen()) return;
     if (!PortalCamera::isPortalVisible(*portal, *camera)) return;
     if (!PortalCamera::isInViewFrustum(*portal, *camera)) return;
     // activePortals_ is updated by the recursive caller so nested calls

@@ -177,8 +177,15 @@ void Scene::render(std::shared_ptr<render::Camera> camera) {
                                      camera->viewMatrix());
   activeFrustumValid_ = true;
 
+  // A mirrored view (odd number of mirror reflections in the camera's
+  // view matrix) reverses triangle winding on screen, so the front face
+  // must swap too or back-face culling drops every visible surface.
+  const bool mirrored = render::isMirroredView(camera->viewMatrix());
+  if (mirrored) glFrontFace(GL_CW);
+
   render(_root, camera);
 
+  if (mirrored) glFrontFace(GL_CCW);
   activeFrustumValid_ = false;
 
   // Publish stats. Copy rather than move so `currentRenderStats_` is ready

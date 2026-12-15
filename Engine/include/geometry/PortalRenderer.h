@@ -108,6 +108,17 @@ public:
   void renderWithStencil(std::shared_ptr<Scene> scene,
                          std::shared_ptr<render::Camera> camera);
 
+  /**
+   * Walk-through doorways. If the camera moved from `previousPosition` to
+   * its current position through an open, passable doorway, move it (and
+   * its physics body, velocity and facing) to the matching spot behind the
+   * paired doorway, and return that portal. Crossing anything else (a
+   * closed door, mirror or screen) pushes the camera back in front of it
+   * and returns nullptr. Call once per frame after movement.
+   */
+  std::shared_ptr<Portal> carryThroughPortals(
+      render::Camera& camera, const glm::vec3& previousPosition) const;
+
 private:
   /**
    * Render view through a portal
@@ -121,6 +132,15 @@ private:
   /**
    * Render portal surface with framebuffer texture
    */
+  // Draw screen portals' pictures into the view currently being rendered.
+  void drawScreensInto(std::shared_ptr<render::Camera> viewCamera,
+                       const Portal* clipPortal);
+
+  // Render a screen portal's own camera into its framebuffer.
+  void renderScreenView(std::shared_ptr<Portal> screen,
+                        std::shared_ptr<Scene> scene,
+                        std::shared_ptr<render::Camera> playerCamera);
+
   void renderPortalSurface(std::shared_ptr<Portal> portal,
                            std::shared_ptr<render::Camera> playerCamera,
                            std::shared_ptr<render::Shader> portalShader);

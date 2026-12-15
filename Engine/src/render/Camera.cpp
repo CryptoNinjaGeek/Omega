@@ -90,6 +90,49 @@ void Camera::processMouseScroll(float yoffset) {
 	zoom_ = 45.0f;
 }
 
+auto Camera::currentPosition() const -> glm::vec3 {
+  if (body_) {
+	const auto p = body_->getTransform().getPosition();
+	return {p.x, p.y, p.z};
+  }
+  return position_;
+}
+
+auto Camera::applyRigidTransform(const glm::mat4 &transform) -> void {
+  const glm::mat3 rotation(transform);
+  auto movePoint = [&](const glm::vec3 &p) {
+	return glm::vec3(transform * glm::vec4(p, 1.0f));
+  };
+
+  position_ = movePoint(position_);
+  if (body_) {
+	// Read the velocities first: RigidBody::setTransform adds
+	// angularVelocity x (centre-of-mass displacement) to the linear
+	// velocity, which for a rolling body moved tens of metres is a launch.
+	const auto v = body_->getLinearVelocity();
+	const auto w = body_->getAngularVelocity();
+
+	auto bodyTransform = body_->getTransform();
+	const auto bp = bodyTransform.getPosition();
+	const glm::vec3 moved = movePoint({bp.x, bp.y, bp.z});
+	bodyTransform.setPosition(reactphysics3d::Vector3(moved.x, moved.y, moved.z));
+	body_->setTransform(bodyTransform);
+
+	const glm::vec3 rv = rotation * glm::vec3(v.x, v.y, v.z);
+	const glm::vec3 rw = rotation * glm::vec3(w.x, w.y, w.z);
+	body_->setLinearVelocity(reactphysics3d::Vector3(rv.x, rv.y, rv.z));
+	body_->setAngularVelocity(reactphysics3d::Vector3(rw.x, rw.y, rw.z));
+	position_ = moved;
+  }
+
+  // Re-derive yaw/pitch from the rotated facing (inverse of
+  // updateCameraVectors) so mouse look continues from the new direction.
+  const glm::vec3 front = glm::normalize(rotation * front_);
+  pitch_ = glm::degrees(std::asin(glm::clamp(front.y, -1.0f, 1.0f)));
+  yaw_ = glm::degrees(std::atan2(front.z, front.x));
+  updateCameraVectors();
+}
+
 auto Camera::setLookAt(glm::vec3 lookAt) -> void {
   front_ = glm::normalize(lookAt - position_);
 }

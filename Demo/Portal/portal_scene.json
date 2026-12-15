@@ -46,7 +46,9 @@
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {
@@ -58,7 +60,9 @@
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {
@@ -70,7 +74,9 @@
         "textures": ["wall"],
         "material": "default",
         "physics": {
-          "enabled": false
+          "enabled": true,
+          "bodyType": "STATIC",
+          "colliderType": "PLANE"
         }
       },
       {

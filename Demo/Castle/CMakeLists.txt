@@ -34,16 +34,29 @@ target_link_libraries(Castle oEngine)
 target_compile_definitions(Castle PRIVATE IMPORT_ENGINE_LIB)
 target_compile_options(Castle PRIVATE -Wno-deprecated-declarations)
 
-# Ship the scene JSON + shaders the Portal renderer needs alongside the
-# binary. Castle textures already live at bin/castle/textures/ on disk
+# Ship the shaders the Portal renderer needs alongside the binary. Castle textures already live at bin/castle/textures/ on disk
 # (shipped by the user) and are discovered via FileSystem's disk overlay
 # once CastleWindow registers exeDir as a search root — no copy step
 # needed for them.
-add_custom_command(TARGET Castle POST_BUILD
+# The scene JSON is copied by its own rule so regenerating it (see
+# generate_scene.py) is picked up by the next build even when no C++ changed
+# — a POST_BUILD step only runs when the executable relinks.
+add_custom_command(
+    OUTPUT ${CMAKE_SOURCE_DIR}/bin/castle_labyrinth.json
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/bin
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    COMMAND ${CMAKE_COMMAND} -E copy
         ${CMAKE_CURRENT_SOURCE_DIR}/castle_labyrinth.json
         ${CMAKE_SOURCE_DIR}/bin/castle_labyrinth.json
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/castle_labyrinth.json
+    COMMENT "Copying Castle scene JSON to bin/"
+    VERBATIM
+)
+add_custom_target(CastleScene ALL
+    DEPENDS ${CMAKE_SOURCE_DIR}/bin/castle_labyrinth.json)
+add_dependencies(Castle CastleScene)
+
+add_custom_command(TARGET Castle POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/bin
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/Demo/Resources/shaders/portal.vs
         ${CMAKE_SOURCE_DIR}/bin/portal.vs
@@ -53,6 +66,6 @@ add_custom_command(TARGET Castle POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/Demo/Resources/shaders/core.vs
         ${CMAKE_SOURCE_DIR}/bin/core.vs
-    COMMENT "Copying Castle scene JSON and portal/core shaders to bin/"
+    COMMENT "Copying portal/core shaders to bin/"
     VERBATIM
 )

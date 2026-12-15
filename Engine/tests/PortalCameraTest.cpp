@@ -7,6 +7,8 @@
 
 #include <render/Camera.h>
 #include <render/PortalCamera.h>
+#include <render/PortalViewCamera.h>
+#include <memory>
 #include <geometry/Portal.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/epsilon.hpp>
@@ -194,4 +196,27 @@ TEST(PortalCameraTest, CameraAccessorsReturnLastSetParameters) {
   EXPECT_FLOAT_EQ(cam.nearPlane(), 0.5f);
   EXPECT_FLOAT_EQ(cam.farPlane(), 250.0f);
   EXPECT_NEAR(cam.aspectRatio(), 1920.0f / 1080.0f, 1e-4f);
+}
+
+// Regression: Camera::viewMatrix() must be virtual. Scene/Object render
+// through a Camera pointer; when PortalViewCamera's custom view was hidden
+// rather than overridden, mirrors were rendered from a plain look-at view
+// (a rotation), so the "reflection" was left-right reversed.
+TEST(PortalCameraTest, PortalViewCameraViewIsUsedThroughBasePointer) {
+  auto player = std::make_shared<Camera>(glm::vec3(0.0f, 1.7f, 3.0f));
+  Portal mirror({0.0f, 1.5f, 0.0f}, {0.0f, 0.0f, 1.0f}, 2.0f, 3.0f);
+  mirror.setDestination(std::shared_ptr<Portal>(&mirror, [](Portal *) {}));
+
+  const glm::mat4 mirrorView =
+      PortalCamera::calculatePortalViewUnified(*player, mirror);
+  ASSERT_TRUE(omega::render::isMirroredView(mirrorView));
+
+  std::shared_ptr<Camera> asBase =
+      std::make_shared<omega::render::PortalViewCamera>(player, mirrorView);
+  const glm::mat4 used = asBase->viewMatrix();
+  for (int c = 0; c < 4; ++c) {
+    EXPECT_TRUE(glm::all(glm::epsilonEqual(used[c], mirrorView[c], kEps)));
+  }
+  EXPECT_TRUE(omega::render::isMirroredView(used));
+  EXPECT_FALSE(omega::render::isMirroredView(player->viewMatrix()));
 }

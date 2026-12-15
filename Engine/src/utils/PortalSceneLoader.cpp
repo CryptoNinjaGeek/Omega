@@ -120,14 +120,13 @@ std::shared_ptr<Scene> PortalSceneLoader::loadFromString(const std::string& json
       parsePortals(json["scene"]["portals"]);
     }
     
-    // Create and configure portal renderer if portals exist. Every portal
-    // now goes through the single doorway-based path; portals without a
-    // destination are skipped because `renderPortalViewRecursive` has
-    // nothing to render for them.
+    // Create and configure portal renderer if portals exist. Doorways and
+    // mirrors need a destination (self for a mirror) to render anything;
+    // screens show their own camera instead and have none.
     if (!portals_.empty()) {
       auto portalRenderer = std::make_shared<PortalRenderer>();
       for (auto& [id, portal] : portals_) {
-        if (portal->getDestination()) {
+        if (portal->getDestination() || portal->isScreen()) {
           portalRenderer->addPortal(portal);
         }
       }
@@ -558,6 +557,13 @@ void PortalSceneLoader::parseObjects(const nlohmann::json& json, Scene* scene,
             .colliderType = colliderType,
             .boundingBox = boundingBox
           });
+        } else {
+          // "enabled": false means no physics body. The generators attach
+          // one by default (a dynamic body for boxes, a static collider for
+          // planes), which used to make "disabled" boxes fall under gravity
+          // and "disabled" walls solid. Scenes that want a collider say
+          // "enabled": true.
+          object->physics({.isActive = false});
         }
       }
       
@@ -629,6 +635,40 @@ void PortalSceneLoader::parsePortals(const nlohmann::json& json) {
     portal->setPassable(passable);
     portal->setOpen(open);
     portal->setMirrorOverlay(mirrorOverlay, mirrorIntensity, mirrorTint);
+
+    // "type": "screen" — shows a fixed camera's live view, e.g.
+    //   "camera": {"position": [x,y,z], "target": [x,y,z], "fov": 70}
+    if (type == "screen") {
+      ScreenCamera cam;
+      if (portalJson.contains("camera") && portalJson["camera"].is_object()) {
+        const auto& camJson = portalJson["camera"];
+        cam.position = parseVec3(camJson, "position", cam.position);
+        cam.target = parseVec3(camJson, "target", cam.target);
+        cam.fov = parseFloat(camJson, "fov", cam.fov);
+        cam.nearPlane = parseFloat(camJson, "near", cam.nearPlane);
+        cam.farPlane = parseFloat(camJson, "far", cam.farPlane);
+      } else {
+        OMEGA_LOG_WARN("scene-loader",
+                       "Screen portal '{}' has no \"camera\"; using defaults", id);
+      }
+      portal->setScreenCamera(cam);
+      portal->setPassable(false);
+    }
+
+    // Optional image overlay for any portal type:
+    //   "overlay": {"texture": ":/castle/overlays/cracked_glass.png",
+    //               "opacity": 0.9}
+    if (portalJson.contains("overlay") && portalJson["overlay"].is_object()) {
+      const auto& overlayJson = portalJson["overlay"];
+      const std::string file = parseString(overlayJson, "texture", "");
+      auto texture = std::make_shared<Texture>();
+      if (!file.empty() && texture->load(file)) {
+        portal->setOverlay(texture, parseFloat(overlayJson, "opacity", 1.0f));
+      } else {
+        OMEGA_LOG_WARN("scene-loader", "Portal '{}': overlay texture '{}' failed to load",
+                       id, file);
+      }
+    }
     
     // Parse framebuffer settings
     if (portalJson.contains("framebuffer") && portalJson["framebuffer"].is_object()) {

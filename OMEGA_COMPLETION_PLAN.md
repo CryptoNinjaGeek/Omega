@@ -12,7 +12,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started. Verified against repo state
 | 1     | Correct portal rendering | ✅ complete (plus bonus 1.2b R_180y fix) |
 | 2     | Retire legacy `PortalPair` | ✅ complete — `PortalPair.h/cpp` deleted, `linkedPortal_` field and legacy accessors removed, the triple-arg `calculatePortalView` body inlined into `calculateDoorwayView`, and `PortalCamera`'s public surface trimmed to the four documented entry points (plus `transformPosition`/`transformDirection` kept for Phase 4) |
 | 3     | Doors (animation + triggers) | ⬜ not started — no `setOpenTarget`, no `Trigger` class |
-| 4     | Traversal / teleport | ⬜ not started — no `didCross`, no `Portal::transformPoint` |
+| 4     | Traversal / teleport | ✅ working in the Castle demo — `Portal::didCross`, `PortalCamera::doorwayTransform`, `Camera::applyRigidTransform`, `PortalRenderer::carryThroughPortals`; not yet wired into the Rooms demo |
 | 5     | Tunnel / labyrinth generator | ⬜ not started — no `LabyrinthGenerator`, no `RoomBuilder` |
 | 6     | Physics integration | 🟡 partial — `PhysicsObject` struct + `reactphysics3d` wired into `Scene`, but no dedicated `Collider` class, no player capsule, no portal-aware teleport of bodies |
 | 7     | Tests, CI, polish | 🟡 partial — 7 unit test suites under `Engine/tests/` running via `ctest`; no CI workflow, no visual/golden-image tests, no `Engine/README.md`, `PORTAL_ENGINE_STATUS.md` not yet regenerated |
@@ -254,13 +254,13 @@ Extend scene JSON:
 
 **Goal: the player actually walks through the portal.**
 
-### ⬜ 4.1 Portal-plane crossing detection
+### ✅ 4.1 Portal-plane crossing detection
 
 Per frame, for each open + passable portal, compare the player's previous-frame position against this-frame position against the portal plane. If the player crossed from the front hemisphere to the back hemisphere AND the crossing point lies within the portal's width/height → the player has traversed.
 
 Add `Portal::didCross(const glm::vec3& prev, const glm::vec3& curr, glm::vec3* intersection)`.
 
-### ⬜ 4.2 Camera teleport through destination
+### ✅ 4.2 Camera teleport through destination
 
 On crossing, apply the portal-to-destination transform to the camera:
 
@@ -269,15 +269,23 @@ On crossing, apply the portal-to-destination transform to the camera:
 
 Important gotcha: the player needs to be nudged slightly *past* the destination portal's plane after teleport, or next frame's crossing test fires again and they teleport back.
 
-### ⬜ 4.3 Hook into input loop
+### ✅ 4.3 Hook into input loop
 
 `Scene::process(dt)` iterates portals, calls `didCross` against the current camera, and teleports on the first match. Disable teleport on portals where `isPassable_` is false — those render the view but don't let you through.
 
-### ⬜ 4.4 Mirror portals don't teleport
+### ✅ 4.4 Mirror portals don't teleport
 
 A portal whose destination is itself (`isMirror()`) never teleports, regardless of `isPassable_`. Explicit check in the crossing loop.
 
 **Exit criteria:** player walks through a doorway in Rooms demo → seamless traversal, camera ends up correctly positioned + oriented in the destination room, no "teleport loop" stutter.
+
+**As built (Castle demo):**
+
+- `Portal::didCross(prev, curr, margin)` takes a margin instead of returning the intersection: the trigger plane sits in front of the portal by the distance to the camera's near-plane *corners*, so the near plane never cuts the portal surface before the teleport.
+- `PortalCamera::doorwayTransform(src, dst)` is the one transform used both to render the doorway view and to carry the player through, so the view and the arrival point can't disagree. `Camera::applyRigidTransform` applies it to position, physics body, linear and angular velocity (read *before* `RigidBody::setTransform`, which otherwise adds ω × displacement to the velocity — a launch for a rolling body moved tens of metres) and re-derives yaw/pitch.
+- No nudge past the destination plane is needed: the player lands behind the destination portal, so next frame's test starts on its back side and can't fire.
+- `PortalRenderer::carryThroughPortals(camera, prevPos)` is called from `CastleWindow::process` rather than `Scene::process`. Crossing a closed door, mirror or screen pushes the camera back instead.
+- The player is a physics sphere, so a doorway needs a hole in its wall's collision: the Castle generator replaces each doored wall's collider with blocks around a door-sized hole plus a floor sill under it.
 
 ---
 
@@ -355,7 +363,7 @@ When a rigid body crosses a portal, its physics body teleports too. Same math as
 
 ### 🟡 7.1 Unit tests (no GL context)
 
-> Current suites in `Engine/tests/`: `PortalTransformTest`, `PortalCameraTest`, `FrustumTest`, `LogTest`, `ObjectBoundingSphereTest`, `PortalRendererStencilTest`, `HeightmapTest`. Still missing: `ClippingPlaneTest`, `TraversalTest`, `LabyrinthGeneratorTest` (the last two blocked on Phases 4 and 5 landing first).
+> Current suites in `Engine/tests/`: `PortalTransformTest`, `PortalCameraTest`, `FrustumTest`, `LogTest`, `ObjectBoundingSphereTest`, `PortalRendererStencilTest`, `HeightmapTest`, `PortalTraversalTest`. Still missing: `ClippingPlaneTest`, `LabyrinthGeneratorTest` (blocked on Phase 5).
 
 
 - `PortalTransformTest`: `getTransform()` produces a right-handed basis; `getCorners()` returns four coplanar points at expected offsets.

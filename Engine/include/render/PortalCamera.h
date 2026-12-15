@@ -47,6 +47,16 @@ public:
    * Get clipping plane for portal (prevents seeing portal backside).
    * @return Clipping plane equation (normal.x, normal.y, normal.z, distance)
    */
+  /**
+   * World-space transform that carries anything through a doorway pair:
+   * a point in front of `source` maps to the matching point behind
+   * `destination`, and directions rotate the same way. The doorway view is
+   * this applied to the player camera, and traversal applies it to the
+   * player, so walking through lands exactly where the portal showed.
+   */
+  static glm::mat4 doorwayTransform(const geometry::Portal& source,
+                                    const geometry::Portal& destination);
+
   static glm::vec4 getClippingPlane(const geometry::Portal& portal);
 
   /**
