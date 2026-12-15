@@ -1,6 +1,7 @@
 #include "CastleWindow.h"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -75,6 +76,7 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
                  "            O   cycle & toggle a closed sliding door\n"
                  "Start room: free-standing mirror (dirty glass) and a\n"
                  "            security monitor on the west wall (cracked)\n"
+                 "Body:       B   show/hide your body in mirrors & screens\n"
                  "Portals:    R   toggle portal rendering entirely\n"
                  "Stats:      L   log last-frame cull/draw counters\n"
                  "Help:       H or F1   reprint this banner\n"
@@ -150,6 +152,13 @@ CastleWindow::CastleWindow(bool useStencilPortals,
   scene_->add(camera_);
   scene_->setCurrentCamera(0);
 
+  // The player's own body: hidden from the player's view, seen in the
+  // mirrors, through doorways and on the security monitor. The camera
+  // rests 1.2 above the floor (its physics sphere's radius plus the floor
+  // collider's thickness).
+  avatar_ = std::make_unique<omega::geometry::PlayerAvatar>(*scene_, camera_,
+                                                            1.2f);
+
   printHelpBanner(useStencilPortals_, recursionDepth_);
 }
 
@@ -158,6 +167,7 @@ void CastleWindow::process() {
   if (capture_) advanceCapture();
   Window::process();
   carryThroughDoorways();
+  if (avatar_) avatar_->update(m_deltaTime);
 }
 
 void CastleWindow::mouseMoveEvent(float x, float y) {
@@ -224,13 +234,33 @@ void CastleWindow::carryThroughDoorways() {
 }
 
 bool CastleWindow::render() {
+  // While capturing, time the scene render itself (waiting for the GPU on
+  // both sides, so vsync doesn't count) over the frames after the walk.
+  const bool timeIt = capture_ && capturePosed_ &&
+                      captureElapsed_ > capture_->walkSeconds;
+  std::chrono::steady_clock::time_point start;
+  if (timeIt) {
+    glFinish();
+    start = std::chrono::steady_clock::now();
+  }
   if (scene_) scene_->render();
+  if (timeIt) {
+    glFinish();
+    captureRenderSeconds_ += std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - start).count();
+    ++captureRenderFrames_;
+  }
   const bool result = Window::render();
   if (captureNow_) {
     const glm::vec3 p = camera_->currentPosition();
     const glm::vec3 f = camera_->front();
     OMEGA_LOG_INFO("castle-demo", "Capture camera at ({:.2f}, {:.2f}, {:.2f}) facing ({:.2f}, {:.2f}, {:.2f})",
                    p.x, p.y, p.z, f.x, f.y, f.z);
+    if (captureRenderFrames_ > 0) {
+      OMEGA_LOG_INFO("castle-demo", "Scene render took {:.2f} ms per frame (average of {} frames)",
+                     1000.0 * captureRenderSeconds_ / captureRenderFrames_,
+                     captureRenderFrames_);
+    }
     saveFrame(capture_->path);
     quit();
   }
@@ -253,6 +283,13 @@ void CastleWindow::keyEvent(int state, int key, int modifier, bool repeat) {
       case KEY_O: cycleClosedDoor(); return;
       case KEY_R: togglePortalRendererEnabled(); return;
       case KEY_L: logRenderStats(); return;
+      case KEY_B:
+        if (avatar_) {
+          avatar_->setVisible(!avatar_->isVisible());
+          OMEGA_LOG_INFO("castle-demo", "Player body {}",
+                         avatar_->isVisible() ? "shown" : "hidden");
+        }
+        return;
       default: break;
     }
   }

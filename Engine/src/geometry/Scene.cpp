@@ -211,6 +211,21 @@ void Scene::render(std::shared_ptr<render::Camera> camera) {
   glDisable(GL_CLIP_DISTANCE0);
 }
 
+std::shared_ptr<Shader> Scene::defaultShader() const {
+  if (meshShader_) return meshShader_;
+  std::vector<ObjectNodePtr> stack{_root};
+  while (!stack.empty()) {
+    auto node = stack.back();
+    stack.pop_back();
+    if (!node) continue;
+    for (const auto& object : node->meshes) {
+      if (object && object->shader()) return object->shader();
+    }
+    for (const auto& child : node->children) stack.push_back(child);
+  }
+  return nullptr;
+}
+
 void Scene::render(ObjectNodePtr node, std::shared_ptr<render::Camera> camera) {
   if (node == nullptr)
 	return;
@@ -219,6 +234,7 @@ void Scene::render(ObjectNodePtr node, std::shared_ptr<render::Camera> camera) {
 	// Every visited object counts as "considered" regardless of whether it
 	// survives culling — gives a meaningful ratio in the stats dump.
 	++currentRenderStats_.considered;
+	if (object->hiddenFrom() == camera.get()) continue;
 
 	// Per-object frustum cull. We deliberately keep the cull conservative:
 	//   * Objects that have not been given a bounding sphere (e.g. SkyBox,

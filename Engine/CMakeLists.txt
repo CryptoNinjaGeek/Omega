@@ -106,7 +106,9 @@ add_library(oEngine SHARED
         include/geometry/PortalSurface.h
         src/geometry/PortalSurface.cpp
         include/geometry/PortalRenderer.h
+        include/geometry/PlayerAvatar.h
         src/geometry/PortalRenderer.cpp
+        src/geometry/PlayerAvatar.cpp
         include/render/PortalFramebuffer.h
         include/utils/PortalSceneLoader.h
         src/utils/PortalSceneLoader.cpp

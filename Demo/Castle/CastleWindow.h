@@ -20,6 +20,7 @@
 
 #include <geometry/Scene.h>
 #include <geometry/Portal.h>
+#include <geometry/PlayerAvatar.h>
 #include <render/CameraFPS.h>
 #include <render/Window.h>
 
@@ -75,10 +76,13 @@ class CastleWindow : public omega::render::Window {
   std::shared_ptr<omega::geometry::Scene> scene_;
   std::shared_ptr<omega::render::CameraFPS> camera_;
   std::map<std::string, std::shared_ptr<omega::geometry::Portal>> portalsById_;
+  std::unique_ptr<omega::geometry::PlayerAvatar> avatar_;
   std::optional<Capture> capture_;
   float captureElapsed_{0.0f};
   bool capturePosed_{false};
   bool captureNow_{false};
+  double captureRenderSeconds_{0.0};
+  int captureRenderFrames_{0};
   void advanceCapture();
   void saveFrame(const std::string &path) const;
 

@@ -28,8 +28,17 @@ uniform bool      hasOverlay;
 uniform sampler2D overlayTexture;
 uniform float     overlayOpacity;
 
+// Stencil pipeline: the portal's picture is already on screen (drawn
+// through a stencil mask), so only the overlay is drawn, alpha-blended.
+uniform bool overlayOnly;
+
 void main()
 {
+    if (overlayOnly) {
+        vec4 over = texture(overlayTexture, TexCoords);
+        FragColor = vec4(over.rgb, clamp(over.a * overlayOpacity, 0.0, 1.0));
+        return;
+    }
     vec2 uv = useSurfaceUV ? TexCoords : gl_FragCoord.xy / screenSize;
     vec4 base = texture(portalTexture, uv);
     if (hasMirrorOverlay) {

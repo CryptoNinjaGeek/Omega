@@ -92,6 +92,10 @@ public:
   auto position(glm::vec3) -> void;
   auto physics(physics::PhysicsObject physicsObject) -> void { physicsObject_ = physicsObject; }
   inline auto visible(bool val) -> void { visible_ = val; }
+  // Skip this object when rendering from `camera` (e.g. a first-person
+  // body, which only other views — mirrors, screens — should show).
+  void hideFrom(const render::Camera* camera) { hiddenFrom_ = camera; }
+  const render::Camera* hiddenFrom() const { return hiddenFrom_; }
   inline auto visible() -> bool { return visible_; }
   
   // Getters for portal rendering
@@ -150,6 +154,7 @@ protected:
   reactphysics3d::Collider *collider_{nullptr};
 
   bool visible_{true};
+  const render::Camera* hiddenFrom_{nullptr};
   glm::mat4 model_;
   std::optional<render::Material> material_;
   // Multi-material slots. Emptiness is the switch between paths:
