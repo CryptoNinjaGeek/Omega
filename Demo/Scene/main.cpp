@@ -62,7 +62,7 @@ public:
 		4, 2, ":/shaders/core.vs",
 		":/shaders/core.fs");
 	shader->setInt("texture1", 0);
-	shader->setVec3("ambient", 0.05f, 0.05f, 0.05f);
+	shader->setVec4("ambient", 0.05f, 0.05f, 0.05f, 1.0f);
 
 	texture1 = std::make_shared<Texture>();
 	texture1->load(":/textures/container2.png");

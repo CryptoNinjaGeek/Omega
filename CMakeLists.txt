@@ -6,6 +6,11 @@ include("FetchContent")
 message(STATUS "${Green} FreeGlut Should Be Downloaded ${ColourReset}")
 
 set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
+# CMake 4 refuses projects declaring cmake_minimum_required < 3.5, which
+# several fetched dependencies (glfw 3.3.8, audeo, ...) still do.
+if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+endif()
 set(CMAKE_POLICY_DEFAULT_CMP0063 "NEW")
 
 FetchContent_Declare(
@@ -28,9 +33,15 @@ FetchContent_Declare(
 FetchContent_Declare(
         assimp
         GIT_REPOSITORY https://github.com/assimp/assimp.git
-        GIT_TAG master
+        GIT_TAG v6.0.6
         GIT_SHALLOW TRUE
 )
+# assimp builds itself with -Werror, so every new compiler warning (e.g.
+# Apple Clang's -Wunsafe-buffer-usage) breaks our build. It's third-party
+# code: don't let its warnings fail Omega. Its tests and tools aren't used.
+set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
         glfw
         GIT_REPOSITORY https://github.com/glfw/glfw.git
