@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <unordered_map>
 
 #include <system/Global.h>
 #include <geometry/Matrix.h>
@@ -35,6 +36,13 @@ private:
 
   void linkProgram(unsigned int vertexShader, unsigned int geometryShader,
 				   unsigned int fragmentShader);
+
+  // glGetUniformLocation parses the name on every call, which is costly
+  // for names like "spotLight[0].position" set for every object every
+  // frame. Locations are fixed once a program is linked, so cache them
+  // (-1 for names the program doesn't use, too).
+  int uniformLocation(const std::string& name);
+  std::unordered_map<std::string, int> uniformLocations_;
 
 public:
   Shader(const int versionMajor, const int versionMinor);
