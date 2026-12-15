@@ -12,7 +12,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started. Verified against repo state
 | 1     | Correct portal rendering | ✅ complete (plus bonus 1.2b R_180y fix) |
 | 2     | Retire legacy `PortalPair` | ✅ complete — `PortalPair.h/cpp` deleted, `linkedPortal_` field and legacy accessors removed, the triple-arg `calculatePortalView` body inlined into `calculateDoorwayView`, and `PortalCamera`'s public surface trimmed to the four documented entry points (plus `transformPosition`/`transformDirection` kept for Phase 4) |
 | 3     | Doors (animation + triggers) | ⬜ not started — no `setOpenTarget`, no `Trigger` class |
-| 4     | Traversal / teleport | ✅ working in the Castle and Portal demos — `Portal::didCross`, `PortalCamera::doorwayTransform`, `Camera::applyRigidTransform`, `PortalRenderer::carryThroughPortals`. (The Rooms demo has no portals: its scene is a single imported mesh.) |
+| 4     | Traversal / teleport | ✅ working in the Castle, Portal and Rooms demos — `Portal::didCross`, `PortalCamera::doorwayTransform`, `Camera::applyRigidTransform`, `PortalRenderer::carryThroughPortals` |
 | 5     | Tunnel / labyrinth generator | ⬜ not started — no `LabyrinthGenerator`, no `RoomBuilder` |
 | 6     | Physics integration | 🟡 partial — `PhysicsObject` struct + `reactphysics3d` wired into `Scene`, but no dedicated `Collider` class, no player capsule, no portal-aware teleport of bodies |
 | 7     | Tests, CI, polish | 🟡 partial — 7 unit test suites under `Engine/tests/` running via `ctest`; no CI workflow, no visual/golden-image tests, no `Engine/README.md`, `PORTAL_ENGINE_STATUS.md` not yet regenerated |
@@ -152,6 +152,8 @@ void main() {
 
 **Exit criteria for Phase 1:** walking up to a portal in the Rooms demo shows a correctly clipped, correctly framed view of the destination room; a self-linked portal renders as a mirror with optional tint; nested portals up to depth 3 render without visual artifacts.
 
+> Rooms demo: until 2026-12 its `rooms_scene.json` was a single imported Blender mesh with no portals, so these criteria were checked in the Portal and Castle demos instead. It is now two rooms and a hallway joined by doorway portals (see Phase 4 "As built"); `./bin/Rooms --capture out.tga --pose -3,2,0,0,0` shows the hallway through Room A's door and Room B through the hallway's far door (depth 2), and `--pose 120,2,-2,-90,0` shows Room B's tinted mirror.
+
 ---
 
 ## Phase 2 — Retire the legacy path
@@ -248,7 +250,7 @@ Extend scene JSON:
 
 `PortalSceneLoader` parses this and wires up the door object + trigger.
 
-**Exit criteria:** in the Rooms demo, walking toward a door smoothly swings it open; walking away closes it; the portal is un-renderable while the door is not fully open (optional — gameplay choice).
+**Exit criteria:** in the Rooms demo (its doorways are always open today; doors would be added in `Demo/Rooms/generate_scene.py`), walking toward a door smoothly swings it open; walking away closes it; the portal is un-renderable while the door is not fully open (optional — gameplay choice).
 
 ---
 
@@ -286,8 +288,9 @@ A portal whose destination is itself (`isMirror()`) never teleports, regardless 
 - `Portal::didCross(prev, curr, margin)` takes a margin instead of returning the intersection: the trigger plane sits in front of the portal by the distance to the camera's near-plane *corners*, so the near plane never cuts the portal surface before the teleport.
 - `PortalCamera::doorwayTransform(src, dst)` is the one transform used both to render the doorway view and to carry the player through, so the view and the arrival point can't disagree. `Camera::applyRigidTransform` applies it to position, physics body, linear and angular velocity (read *before* `RigidBody::setTransform`, which otherwise adds ω × displacement to the velocity — a launch for a rolling body moved tens of metres) and re-derives yaw/pitch.
 - No nudge past the destination plane is needed: the player lands behind the destination portal, so next frame's test starts on its back side and can't fire.
-- `PortalRenderer::carryThroughPortals(camera, prevPos)` is called from the demo windows' `process()` (Castle, Portal) rather than `Scene::process`. Crossing a closed door, mirror or screen pushes the camera back instead.
+- `PortalRenderer::carryThroughPortals(camera, prevPos)` is called from the demo windows' `process()` (Castle, Portal, Rooms) rather than `Scene::process`. Crossing a closed door, mirror or screen pushes the camera back instead.
 - The player is a physics sphere, so a doorway needs a hole in its wall's collision: the Castle generator replaces each doored wall's collider with blocks around a door-sized hole plus a floor sill under it.
+- Rooms demo (the Phase 4 exit criterion): `Demo/Rooms/generate_scene.py` writes `rooms_scene.json` — Room A, a hallway and Room B as separate shells 60 units apart, joined by the doorway pairs `door_a_hall`↔`door_hall_a` and `door_hall_b`↔`door_b_hall`, with the same gap-and-sill colliders as Castle, plus a mirror in Room B and a `PlayerAvatar` (B). `./bin/Rooms --capture out.tga --pose 3,2,0,0,0 --walk 4.5` logs "Walked through 'door_a_hall'" then "'door_hall_b'" and ends in Room B; `--pose 117,2,0,180,0 --walk 4.5` walks back to Room A.
 
 ---
 
@@ -320,6 +323,8 @@ Output is a `Scene` directly, or a serialized JSON consumable by `PortalSceneLoa
 ### ⬜ 5.3 Demo integration
 
 Replace `Demo/Rooms/rooms_scene.json` generation step with a `--generate width height seed` CLI flag on the demo that calls `LabyrinthGenerator` + `RoomBuilder` at startup.
+
+> Today `rooms_scene.json` is a fixed two-rooms-and-a-hallway scene written by `Demo/Rooms/generate_scene.py` (see Phase 4 "As built"); its `wall()` helper (plane tiles + door-gap colliders) and `door_pair()` are what `RoomBuilder` needs per cell edge. `--generate` should keep that scene as the default when no flag is given.
 
 **Exit criteria:** running `./bin/Rooms --generate 5 5 42` produces a walkable 5×5 labyrinth with doors, consistent across runs with the same seed.
 
@@ -356,6 +361,8 @@ This gives you wall collision for free, which is what you want for the labyrinth
 When a rigid body crosses a portal, its physics body teleports too. Same math as camera teleport in 4.2, applied to `rp3d::RigidBody::setTransform`.
 
 **Exit criteria:** player can't walk through walls in the Rooms demo; can still walk through passable portals; physics runs at 60 Hz without spikes.
+
+> Rooms demo today: walls are solid and the doorways passable (checked with `--capture … --walk`: walking at a wall stops 1.1, the sphere radius, short of it). The player is still the camera's physics sphere, not the 6.3 capsule.
 
 ---
 
