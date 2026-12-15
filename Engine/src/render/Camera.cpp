@@ -38,8 +38,6 @@ auto Camera::updateShader() -> void {
 						  transform.getPosition().z);
   }
   if (shader_) {
-	shader_->use();
-
 	shader_->setVec3("viewPos", position_);
 	shader_->setVec3("viewFront", front_);
   }

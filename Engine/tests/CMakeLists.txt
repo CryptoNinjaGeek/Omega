@@ -22,6 +22,7 @@ add_executable(oEngineTests
         TerrainMeshBuilderTest.cpp
         TerrainCameraControllerTest.cpp
         PropCollidersTest.cpp
+        ShaderProgramBindingTest.cpp
 )
 
 target_link_libraries(oEngineTests

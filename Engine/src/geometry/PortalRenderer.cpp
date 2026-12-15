@@ -876,10 +876,6 @@ void PortalRenderer::drawPortalQuadStencilOnly(
   stencilOnlyShader_->setMat4fv("projection", projection);
   stencilOnlyShader_->setMat4fv("view", view);
   stencilOnlyShader_->setMat4fv("model", model);
-  // Shader::setMat4fv unbinds the program when it's done; bind it again
-  // or the draw below runs with no program and GL drops it
-  // (GL_INVALID_OPERATION) — which left every stencil portal empty.
-  stencilOnlyShader_->use();
 
   // Seen through a mirror, the quad winds the other way (see Scene::render).
   const bool mirrored = isMirroredView(view);

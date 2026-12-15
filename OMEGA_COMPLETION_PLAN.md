@@ -111,7 +111,7 @@ Currently `scene->render(portalCamera)` draws everything. For each object we nee
 
 > Both FBO-per-recursion (A) and stencil-based (B) paths landed. Stencil path has regression coverage in `PortalRendererStencilTest.cpp`.
 >
-> Fixed later: (A) didn't actually recurse — nested views are now rendered into per-level scratch framebuffers and composited into their parent view (`drawNestedPortals`). (B) showed nothing through any portal: `Shader::setMat4fv` unbinds its program, so the stencil-quad draws ran with none; and the current level's geometry behind a portal plane painted over the deeper view until each opening was sealed in the depth buffer. The two paths now render the same picture (checked with the Castle demo's `--capture`).
+> Fixed later: (A) didn't actually recurse — nested views are now rendered into per-level scratch framebuffers and composited into their parent view (`drawNestedPortals`). (B) showed nothing through any portal: `Shader::setMat4fv` unbound its program, so the stencil-quad draws ran with none (the uniform setters now leave the current program bound); and the current level's geometry behind a portal plane painted over the deeper view until each opening was sealed in the depth buffer. The two paths now render the same picture (checked with the Castle demo's `--capture`).
 
 
 Two options, pick one:

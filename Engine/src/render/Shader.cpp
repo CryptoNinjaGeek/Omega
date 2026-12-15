@@ -109,8 +109,6 @@ void Shader::linkProgram(GLuint vertexShader, GLuint geometryShader,
 	glGetProgramInfoLog(this->id, 512, NULL, infoLog);
 	OMEGA_LOG_ERROR("shader", "Program link failed: {}", infoLog);
   }
-
-  glUseProgram(0);
 }
 
 // Constructors/Destructors
@@ -201,59 +199,74 @@ bool Shader::isValid() const {
   return linked == GL_TRUE;
 }
 
-// Set uniform functions
+// Binding
 void Shader::use() { glUseProgram(this->id); }
 
 void Shader::unuse() { glUseProgram(0); }
 
+// Uniform setters
+//
+// glUniform* writes to whichever program is current, so a setter has to bind
+// this shader's program for the duration of the call. It must also put back
+// whatever was bound before: callers routinely do `use(); setX(...); draw()`,
+// and a setter that leaves a different program (or none) bound makes that
+// draw fail silently with GL_INVALID_OPERATION.
+//
+// glProgramUniform* would avoid the bind altogether, but it is GL 4.1
+// (ARB_separate_shader_objects) and Window asks for a 3.3 core context; macOS
+// happens to hand out 4.1, other platforms need not. Save/restore works on
+// any context the engine can create.
+namespace {
+class ProgramBinding {
+public:
+  explicit ProgramBinding(GLuint program) : program_(program) {
+	glGetIntegerv(GL_CURRENT_PROGRAM, &previous_);
+	if (static_cast<GLuint>(previous_) != program_)
+	  glUseProgram(program_);
+  }
+  ~ProgramBinding() {
+	if (static_cast<GLuint>(previous_) != program_)
+	  glUseProgram(static_cast<GLuint>(previous_));
+  }
+  ProgramBinding(const ProgramBinding&) = delete;
+  ProgramBinding& operator=(const ProgramBinding&) = delete;
+
+private:
+  GLuint program_;
+  GLint previous_{0};
+};
+}  // namespace
+
 void Shader::setInt(const std::string& name, GLint value) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniform1i(glGetUniformLocation(this->id, name.c_str()), value);
-
-  this->unuse();
 }
 
 void Shader::setFloat(const std::string& name, GLfloat value) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniform1f(glGetUniformLocation(this->id, name.c_str()), value);
-
-  this->unuse();
 }
 
 void Shader::setVec2(const std::string& name, glm::vec2 value) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniform2fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
-
-  this->unuse();
 }
 
 void Shader::setVec3(const std::string& name, glm::vec3 value) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniform3fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
-
-  this->unuse();
 }
 
 void Shader::setVec4(const std::string& name, glm::vec4 value) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniform4fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
-
-  this->unuse();
 }
 
 void Shader::setMat4fv(const std::string& name, glm::mat4 value,
 					   bool transpose) {
-  this->use();
-
+  ProgramBinding bind(this->id);
   glUniformMatrix4fv(glGetUniformLocation(this->id, name.c_str()), 1, GL_FALSE,
 					 &value[0][0]);
-
-  this->unuse();
 }
 
 void Shader::setVec3(const std::string& name, float x, float y, float z) {

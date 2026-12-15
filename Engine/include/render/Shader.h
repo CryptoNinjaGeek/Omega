@@ -52,9 +52,16 @@ public:
    */
   bool isValid() const;
 
-  // Set uniform functions
+  /// Make this the current program. Draw calls use whatever program is
+  /// current, so call this before drawing.
   void use();
+  /// Bind program 0 (no program).
   void unuse();
+
+  /// Uniform setters. Each one writes the uniform into *this* program and
+  /// leaves the current program as it found it: `use(); setX(...); draw()`
+  /// draws with this shader, and setting uniforms on another shader in
+  /// between does not unbind it.
   void setInt(const std::string& name, int value);
   void setFloat(const std::string& name, float value);
   void setVec2(const std::string& name, glm::vec2 value);
