@@ -94,6 +94,7 @@ void Shader::linkProgram(GLuint vertexShader, GLuint geometryShader,
   GLint success;
 
   this->id = glCreateProgram();
+  uniformLocations_.clear();
 
   glAttachShader(this->id, vertexShader);
 
@@ -237,35 +238,43 @@ private:
 };
 }  // namespace
 
+int Shader::uniformLocation(const std::string& name) {
+  auto it = uniformLocations_.find(name);
+  if (it != uniformLocations_.end()) return it->second;
+  const GLint location = glGetUniformLocation(this->id, name.c_str());
+  uniformLocations_.emplace(name, location);
+  return location;
+}
+
 void Shader::setInt(const std::string& name, GLint value) {
   ProgramBinding bind(this->id);
-  glUniform1i(glGetUniformLocation(this->id, name.c_str()), value);
+  glUniform1i(uniformLocation(name), value);
 }
 
 void Shader::setFloat(const std::string& name, GLfloat value) {
   ProgramBinding bind(this->id);
-  glUniform1f(glGetUniformLocation(this->id, name.c_str()), value);
+  glUniform1f(uniformLocation(name), value);
 }
 
 void Shader::setVec2(const std::string& name, glm::vec2 value) {
   ProgramBinding bind(this->id);
-  glUniform2fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
+  glUniform2fv(uniformLocation(name), 1, &value[0]);
 }
 
 void Shader::setVec3(const std::string& name, glm::vec3 value) {
   ProgramBinding bind(this->id);
-  glUniform3fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
+  glUniform3fv(uniformLocation(name), 1, &value[0]);
 }
 
 void Shader::setVec4(const std::string& name, glm::vec4 value) {
   ProgramBinding bind(this->id);
-  glUniform4fv(glGetUniformLocation(this->id, name.c_str()), 1, &value[0]);
+  glUniform4fv(uniformLocation(name), 1, &value[0]);
 }
 
 void Shader::setMat4fv(const std::string& name, glm::mat4 value,
 					   bool transpose) {
   ProgramBinding bind(this->id);
-  glUniformMatrix4fv(glGetUniformLocation(this->id, name.c_str()), 1, GL_FALSE,
+  glUniformMatrix4fv(uniformLocation(name), 1, GL_FALSE,
 					 &value[0][0]);
 }
 

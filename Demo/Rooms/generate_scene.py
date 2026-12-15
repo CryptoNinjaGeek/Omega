@@ -1,70 +1,84 @@
 #!/usr/bin/env python3
-"""Generate `rooms_scene.json` for the Rooms demo: two rooms connected by a
-hallway, with doorway portals between them.
+"""Generate `rooms_scene.json` for the Rooms demo: a maze of corridors on a
+derelict space station, in the style of the 1979 film's freighter.
 
-    Room A  --door-->  hallway  --door-->  Room B
+Layout (a 9 x 9 grid of 4 x 4 x 4 corridor cells, seeded, so it is the same
+every run):
 
-The three spaces are separate closed shells 60 units apart; the doorway
-portals are the only thing that joins them, exactly like the Castle demo.
-Each doorway is a pair of portals (one in each space) and its wall has a
-door-sized gap in its collision, so the player can walk through.
+  * A maze of corridors (recursive backtracker plus a few extra openings,
+    so there are loops as well as dead ends).
+  * Cargo hold C: a 3 x 3 open hall in the middle with stacked crates.
+  * The entry corridor: you start at its west end looking east down it into
+    the hold. On its north wall a monitor shows a security camera in the
+    hold, through a green CRT overlay.
+  * Airlock 1 (north-west corner) and Airlock 2 (south-east corner): a pair
+    of doorway portals. Walk into one and you come out of the other, on
+    the far side of the station.
+  * A crew washroom in a dead end, with a steel mirror on its end wall.
+  * Crates in the dead ends, deck signs, hazard stripes at the airlocks.
 
-Room A (start) has sandstone walls and a wooden floor, the hallway stone
-walls and a stone floor, Room B grey brick and blue tiles, so it's obvious
-from a screenshot which space a doorway shows. Room B has a tinted mirror
-on its north wall, so you can see yourself (toggle your body with B).
+Corridor walls are planes 5 cm in front of each cell boundary, so two cells
+back to back never z-fight; collision is box colliders on the boundaries,
+merged into long runs. Textures come from generate_textures.py.
 
 Run from anywhere; writes rooms_scene.json next to this file.
 """
 
 import json
+import random
 from pathlib import Path
 
 # ---------------------------------------------------------------- constants
 # The player is a physics sphere of radius 0.55 x spawn height with the eye
-# at its centre: spawning at y=2 gives a 1.1 radius (2.2 across), resting
-# with the eye 1.2 above the floor. Doors and the hallway are sized for it.
+# at its centre: spawning at y=2 gives a 1.1 radius (2.2 across), resting on
+# the floor collider (top at 0.1) with the eye 1.2 above the floor.
 CAM_Y = 2.0
 
-ROOM_HALF = 8.0                # rooms are 16 x 16 ...
-ROOM_HEIGHT = 8.0              # ... x 8 high
-ROOM_TILE = 8.0                # walls are 8x8 plane tiles (two per wall)
+COLS, ROWS = 9, 9
+CELL = 4.0                    # corridor cells are 4 x 4 ...
+HEIGHT = 4.0                  # ... x 4 high
+SEED = 1979
 
-HALL_HALF_LEN = 8.0            # hallway is 16 long (along X) ...
-HALL_HALF_WIDTH = 2.0          # ... 4 wide ...
-HALL_HEIGHT = 4.0              # ... and 4 high
-HALL_TILE = 4.0                # 4x4 plane tiles
+WALL_INSET = 0.05             # wall planes sit this far inside their cell
+DOOR_W, DOOR_H = 3.0, 3.5     # airlock doors
+PORTAL_INSET = 0.1            # portal sits this far in front of its wall
 
-DOOR_W, DOOR_H = 3.0, 3.5
-INSET = 0.1                    # portal sits this far in front of its wall
-
-SPACING = 60.0                 # distance between the shells' centres
-ROOM_A = (0.0, 0.0)
-HALL = (SPACING, 0.0)
-ROOM_B = (2 * SPACING, 0.0)
-
-# Wall/ceiling textures are 64x128 (twice as tall as wide). A plane repeats
-# its texture every 2 units on both axes, which squashes them to half
-# height; stretching V by 2 keeps each tile 2 wide x 4 tall.
+# Wall and ceiling textures are 256x512 (one full-height panel). A plane
+# repeats its texture every 2 units; stretching V by 2 maps one panel onto
+# a 2 x 4 tile, so a 4 x 4 wall shows two panels side by side.
 TALL_UV = [1.0, 0.5]
 
-TEXTURES = {
-    "a_floor":    ":/castle/textures/floor_wood_planks.png",
-    "a_wall":     ":/castle/textures/wall_brick_sand_center.png",
-    "a_ceiling":  ":/castle/textures/wall_timber.png",
-    "h_floor":    ":/castle/textures/floor_stone_pattern.png",
-    "h_wall":     ":/castle/textures/wall_stone.png",
-    "h_ceiling":  ":/castle/textures/wall_timber_structure.png",
-    "b_floor":    ":/castle/textures/floor_tiles_blue_large.png",
-    "b_wall":     ":/castle/textures/wall_brick_stone_center.png",
-    "b_ceiling":  ":/castle/textures/wall_timber.png",
-    "crate":      ":/textures/Wooden_box_v1.tga",
-    "barrel":     ":/textures/Barrel_v1.tga",
-    "cargo":      ":/textures/Cargo_container_v1.tga",
-    "frame":      ":/castle/textures/wall_timber_structure.png",
-}
+HOLD = {(c, r) for c in range(3, 6) for r in range(3, 6)}
+ENTRY = [(0, 4), (1, 4), (2, 4)]           # straight corridor into the hold
+START = (0, 4)
+AIRLOCK_1 = (0, 0)                          # door in its west wall
+AIRLOCK_2 = (COLS - 1, ROWS - 1)            # door in its east wall
 
-# Wall sides: plane rotation and outward direction. The loader composes
+T = ":/station/textures/"
+TEXTURES = {
+    "wall":        T + "wall_padded.png",
+    "wall_pipes":  T + "wall_pipes.png",
+    "wall_hazard": T + "wall_hazard.png",
+    "floor":       T + "floor_grate.png",
+    "floor_hold":  T + "floor_plate.png",
+    "ceil_light":  T + "ceiling_light.png",
+    "ceil_hatch":  T + "ceiling_hatch.png",
+    "crate_olive": T + "crate_olive.png",
+    "crate_steel": T + "crate_steel.png",
+    "crate_hazard": T + "crate_hazard.png",
+    "metal":       T + "metal_dark.png",
+    "stripes":     T + "hazard_stripes.png",
+    "bezel":       T + "bezel.png",
+    "sign_airlock_1": T + "sign_airlock_1.png",
+    "sign_airlock_2": T + "sign_airlock_2.png",
+    "sign_cargo":  T + "sign_cargo.png",
+    "sign_deck":   T + "sign_deck.png",
+    "sign_wash":   T + "sign_wash.png",
+    "sign_mother": T + "sign_mother.png",
+}
+CRT_OVERLAY = ":/station/overlays/crt.png"
+
+# Cell sides: plane rotation and outward direction. The loader composes
 # rotations as Rx * Ry * Rz, so [90, 0, c] spins the plane by c about its
 # normal, then stands it up; the normal ends up at (-sin c, 0, cos c) and
 # the texture stays upright as seen from inside (see Castle's generator).
@@ -75,15 +89,91 @@ SIDES = {
     "E": (90.0,  (1.0,  0.0), False),
     "W": (-90.0, (-1.0, 0.0), False),
 }
+STEP = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
+OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
 
 
 def r(v):
     return [round(x, 4) for x in v]
 
 
+def centre(cell):
+    c, row = cell
+    return c * CELL, row * CELL
+
+
+# ---------------------------------------------------------------- the maze
+def edge(cell, side):
+    """Key of the boundary on `side` of `cell`: ('v', c, r) is the vertical
+    line west of column c, ('h', c, r) the horizontal one north of row r."""
+    c, row = cell
+    return {"N": ("h", c, row), "S": ("h", c, row + 1),
+            "W": ("v", c, row), "E": ("v", c + 1, row)}[side]
+
+
+def in_grid(cell):
+    return 0 <= cell[0] < COLS and 0 <= cell[1] < ROWS
+
+
+def neighbour(cell, side):
+    dx, dz = STEP[side]
+    return (cell[0] + dx, cell[1] + dz)
+
+
+def generate_maze(rng):
+    """Returns the set of open edges."""
+    open_edges = set()
+    # The hold is one open hall; the entry corridor runs straight into it.
+    for cell in HOLD:
+        for side in "ES":
+            n = neighbour(cell, side)
+            if n in HOLD:
+                open_edges.add(edge(cell, side))
+    for a, b in zip(ENTRY, ENTRY[1:] + [(3, 4)]):
+        open_edges.add(edge(a, "E"))
+    # Keep the entry corridor's side walls (the monitor hangs on one).
+    locked = {edge(cell, s) for cell in ENTRY for s in "NS"}
+
+    visited = set(HOLD) | set(ENTRY)
+    stack = [(3, 3)]
+    while len(visited) < COLS * ROWS:
+        if not stack:
+            frontier = [c for c in visited for s in "NSEW"
+                        if in_grid(neighbour(c, s))
+                        and neighbour(c, s) not in visited
+                        and edge(c, s) not in locked]
+            stack.append(rng.choice(sorted(frontier)))
+        cell = stack[-1]
+        options = [s for s in "NSEW"
+                   if in_grid(neighbour(cell, s))
+                   and neighbour(cell, s) not in visited
+                   and edge(cell, s) not in locked]
+        if not options:
+            stack.pop()
+            continue
+        side = rng.choice(options)
+        nxt = neighbour(cell, side)
+        open_edges.add(edge(cell, side))
+        visited.add(nxt)
+        stack.append(nxt)
+
+    # A few extra openings so the maze has loops, not just one path.
+    interior = sorted(
+        e for e in ({edge((c, row), s) for c in range(COLS)
+                     for row in range(ROWS) for s in "ES"
+                     if in_grid(neighbour((c, row), s))})
+        if e not in open_edges and e not in locked)
+    for e in rng.sample(interior, 7):
+        open_edges.add(e)
+    return open_edges
+
+
+def open_sides(cell, open_edges):
+    return [s for s in "NSEW" if edge(cell, s) in open_edges]
+
+
 # --------------------------------------------------------------- primitives
-def plane(name, position, rotation, half, texture, collider=False,
-          uv=None):
+def plane(name, position, rotation, half, texture, uv=None):
     obj = {
         "type": "plane",
         "name": name,
@@ -91,9 +181,7 @@ def plane(name, position, rotation, half, texture, collider=False,
         "size": half,
         "textures": [texture],
         "material": "default",
-        "physics": ({"enabled": True, "bodyType": "STATIC",
-                     "colliderType": "PLANE"}
-                    if collider else {"enabled": False}),
+        "physics": {"enabled": False},
     }
     if rotation is not None:
         obj["rotation"] = rotation
@@ -102,15 +190,15 @@ def plane(name, position, rotation, half, texture, collider=False,
     return obj
 
 
-def collider(name, centre, dims):
+def collider(name, centre_pos, dims):
     """Invisible static box collider with full dimensions `dims`."""
     return {
         "type": "box",
         "name": name,
-        "position": r(centre),
+        "position": r(centre_pos),
         "size": 0.5,                       # unit cube, sized by scale
         "scale": r(dims),
-        "textures": ["crate"],
+        "textures": ["metal"],
         "material": "default",
         "visible": False,
         "physics": {"enabled": True, "bodyType": "STATIC",
@@ -118,24 +206,12 @@ def collider(name, centre, dims):
     }
 
 
-def crate(name, position, size, texture):
-    """A dynamic physics box (the engine's default for boxes)."""
+def slab(name, centre_pos, dims, texture):
+    """Static scenery box, no collision."""
     return {
         "type": "box",
         "name": name,
-        "position": r(position),
-        "size": size,
-        "textures": [texture],
-        "material": "default",
-    }
-
-
-def slab(name, centre, dims, texture):
-    """Static scenery box (no physics body, so `scale` sticks)."""
-    return {
-        "type": "box",
-        "name": name,
-        "position": r(centre),
+        "position": r(centre_pos),
         "size": 0.5,
         "scale": r(dims),
         "textures": [texture],
@@ -144,107 +220,172 @@ def slab(name, centre, dims, texture):
     }
 
 
-# ------------------------------------------------------------------ shells
-def wall(prefix, side, cx, cz, half_x, half_z, height, tile, texture,
-         door):
-    """One wall of a box-shaped space centred at (cx, cz): visual plane
-    tiles plus collision. A solid wall gets one box collider just outside
-    it; a wall with a door gets blocks left, right and above a door-sized
-    gap, plus a floor sill through the gap (walking through a doorway
-    lands you just behind the far portal, a little past its room's floor
-    edge)."""
-    yaw, (ox, oz), along_x = SIDES[side]
-    half_len = half_x if along_x else half_z
-    dist = half_z if along_x else half_x        # centre -> wall
-    wx, wz = cx + ox * dist, cz + oz * dist     # wall centre on the floor
-
-    def at(lateral, y, out):
-        """Point on this wall: `lateral` along it, `out` beyond it."""
-        if along_x:
-            return [wx + lateral, y, wz + oz * out]
-        return [wx + ox * out, y, wz + lateral]
-
-    def dims(length, h, thick):
-        return [length, h, thick] if along_x else [thick, h, length]
-
-    objs = []
-    cols = int(round(2 * half_len / tile))
-    rows = int(round(height / tile))
-    for i in range(cols):
-        for j in range(rows):
-            lateral = -half_len + tile / 2 + i * tile
-            objs.append(plane(f"{prefix}_wall_{side}_{i}{j}",
-                              at(lateral, tile / 2 + j * tile, 0.0),
-                              [90.0, 0.0, yaw], tile / 2, texture,
-                              uv=TALL_UV))
-
-    t = 0.2                                     # collider thickness
-    out = t / 2
-    if not door:
-        objs.append(collider(f"{prefix}_wall_{side}_collider",
-                             at(0.0, height / 2, out),
-                             dims(2 * half_len + 2 * t, height, t)))
-        return objs
-
-    solid = half_len - DOOR_W / 2               # wall each side of the door
-    for part, lateral in (("l", -(DOOR_W + solid) / 2),
-                          ("r", (DOOR_W + solid) / 2)):
-        objs.append(collider(f"{prefix}_wall_{side}_collider_{part}",
-                             at(lateral, height / 2, out),
-                             dims(solid, height, t)))
-    lintel = height - DOOR_H
-    objs.append(collider(f"{prefix}_wall_{side}_collider_top",
-                         at(0.0, DOOR_H + lintel / 2, out),
-                         dims(DOOR_W, lintel, t)))
-    sill_len = 2.0
-    objs.append(collider(f"{prefix}_wall_{side}_collider_sill",
-                         at(0.0, 0.0, sill_len / 2),
-                         dims(DOOR_W, 0.2, sill_len)))
-    return objs
-
-
-def room(prefix, centre, door_sides):
-    """A 16 x 16 x 8 room: one floor and ceiling plane, two tiles a wall."""
-    cx, cz = centre
-    objs = [
-        plane(f"{prefix}_floor", [cx, 0.0, cz], None, ROOM_HALF,
-              f"{prefix}_floor", collider=True),
-        plane(f"{prefix}_ceiling", [cx, ROOM_HEIGHT, cz], [180.0, 0.0, 0.0],
-              ROOM_HALF, f"{prefix}_ceiling", uv=TALL_UV),
-    ]
-    for side in "NSEW":
-        objs += wall(prefix, side, cx, cz, ROOM_HALF, ROOM_HALF, ROOM_HEIGHT,
-                     ROOM_TILE, f"{prefix}_wall", side in door_sides)
-    return objs
-
-
-def hallway(prefix, centre):
-    """A 16 long (X) x 4 wide x 4 high hallway with doors at both ends."""
-    cx, cz = centre
-    objs = []
-    n = int(round(2 * HALL_HALF_LEN / HALL_TILE))
-    for i in range(n):
-        x = cx - HALL_HALF_LEN + HALL_TILE / 2 + i * HALL_TILE
-        objs.append(plane(f"{prefix}_floor_{i}", [x, 0.0, cz], None,
-                          HALL_TILE / 2, f"{prefix}_floor", collider=True))
-        objs.append(plane(f"{prefix}_ceiling_{i}", [x, HALL_HEIGHT, cz],
-                          [180.0, 0.0, 0.0], HALL_TILE / 2,
-                          f"{prefix}_ceiling", uv=TALL_UV))
-    for side in "NSEW":
-        objs += wall(prefix, side, cx, cz, HALL_HALF_LEN, HALL_HALF_WIDTH,
-                     HALL_HEIGHT, HALL_TILE, f"{prefix}_wall",
-                     door=side in "EW")
-    return objs
-
-
-# ----------------------------------------------------------------- portals
-def doorway(pid, name, position, normal, dest):
-    return {
-        "id": pid,
+def crate(name, position, size, texture, loose=False):
+    """A crate: `size` is the half extent. Stacked crates are static (you
+    bump into them); loose ones are dynamic and can be pushed around."""
+    obj = {
+        "type": "box",
         "name": name,
-        "type": "doorway",
         "position": r(position),
-        "normal": normal,
+        "size": 0.5,
+        "scale": r([2 * size] * 3),
+        "textures": [texture],
+        "material": "default",
+        "physics": {"enabled": True, "bodyType": "STATIC",
+                    "colliderType": "BOX"},
+    }
+    if loose:
+        obj["size"] = size
+        del obj["scale"]
+        del obj["physics"]                 # the loader's default: dynamic
+    return obj
+
+
+def on_wall(cell, side, lateral, y, out, inset=WALL_INSET):
+    """A point on the inside face of `side` of `cell`: `lateral` along the
+    wall (+X for N/S walls, +Z for E/W walls), `out` towards the cell."""
+    cx, cz = centre(cell)
+    _, (ox, oz), along_x = SIDES[side]
+    d = CELL / 2 - inset - out
+    if along_x:
+        return [cx + lateral, y, cz + oz * d]
+    return [cx + ox * d, y, cz + lateral]
+
+
+def wall_dims(side, length, h, thick):
+    return [length, h, thick] if SIDES[side][2] else [thick, h, length]
+
+
+def inward(side):
+    _, (ox, oz), _ = SIDES[side]
+    return [-ox, 0.0, -oz]
+
+
+# ------------------------------------------------------------------ shells
+def cell_surfaces(cell, open_edges, wall_tex, floor_tex):
+    c, row = cell
+    cx, cz = centre(cell)
+    name = f"c{c}{row}"
+    sides = open_sides(cell, open_edges)
+    objs = [plane(f"{name}_floor", [cx, 0.0, cz], None, CELL / 2, floor_tex)]
+    # Ceiling: alternate light strips and access hatches; turn the strip to
+    # run along the corridor.
+    light = (c + row) % 2 == 0 or cell in HOLD
+    along_x = set(sides) <= {"E", "W"} and sides
+    objs.append(plane(f"{name}_ceiling", [cx, HEIGHT, cz],
+                      [180.0, 90.0 if along_x else 0.0, 0.0], CELL / 2,
+                      "ceil_light" if light else "ceil_hatch", uv=TALL_UV))
+    for side in "NSEW":
+        if side in sides:
+            continue
+        yaw = SIDES[side][0]
+        objs.append(plane(f"{name}_wall_{side}",
+                          on_wall(cell, side, 0.0, HEIGHT / 2, 0.0),
+                          [90.0, 0.0, yaw], CELL / 2, wall_tex(cell, side),
+                          uv=TALL_UV))
+    return objs
+
+
+def wall_colliders(open_edges, doors):
+    """Box colliders on every closed boundary, merged into straight runs;
+    door edges get a door-sized gap and a sill outside it."""
+    t = 0.2
+    objs = []
+    closed = {}
+    for c in range(COLS + 1):
+        for row in range(ROWS + 1):
+            for kind in "vh":
+                e = (kind, c, row)
+                if e in open_edges or e in doors:
+                    continue
+                if kind == "v" and row < ROWS:
+                    closed[e] = True
+                if kind == "h" and c < COLS:
+                    closed[e] = True
+    # vertical lines (x = const), runs along z
+    for c in range(COLS + 1):
+        row = 0
+        while row < ROWS:
+            if ("v", c, row) not in closed:
+                row += 1
+                continue
+            start = row
+            while row < ROWS and ("v", c, row) in closed:
+                row += 1
+            x = (c - 0.5) * CELL
+            z0, z1 = (start - 0.5) * CELL, (row - 0.5) * CELL
+            objs.append(collider(f"wall_v{c}_{start}",
+                                 [x, HEIGHT / 2, (z0 + z1) / 2],
+                                 [t, HEIGHT, z1 - z0 + t]))
+    for row in range(ROWS + 1):
+        c = 0
+        while c < COLS:
+            if ("h", c, row) not in closed:
+                c += 1
+                continue
+            start = c
+            while c < COLS and ("h", c, row) in closed:
+                c += 1
+            z = (row - 0.5) * CELL
+            x0, x1 = (start - 0.5) * CELL, (c - 0.5) * CELL
+            objs.append(collider(f"wall_h{row}_{start}",
+                                 [(x0 + x1) / 2, HEIGHT / 2, z],
+                                 [x1 - x0 + t, HEIGHT, t]))
+    # Door walls: blocks left, right and above the gap, and a sill beyond
+    # it (walking through lands you just behind the far portal).
+    for (cell, side) in doors.values():
+        solid = CELL / 2 - DOOR_W / 2
+        for part, lateral in (("l", -(DOOR_W + solid) / 2),
+                              ("r", (DOOR_W + solid) / 2)):
+            objs.append(collider(f"door_{cell[0]}{cell[1]}_{part}",
+                                 on_wall(cell, side, lateral, HEIGHT / 2,
+                                         -t / 2, inset=0.0),
+                                 wall_dims(side, solid + t, HEIGHT, t)))
+        objs.append(collider(f"door_{cell[0]}{cell[1]}_top",
+                             on_wall(cell, side, 0.0,
+                                     DOOR_H + (HEIGHT - DOOR_H) / 2, -t / 2,
+                                     inset=0.0),
+                             wall_dims(side, DOOR_W, HEIGHT - DOOR_H, t)))
+        objs.append(collider(f"door_{cell[0]}{cell[1]}_sill",
+                             on_wall(cell, side, 0.0, 0.0, -1.0, inset=0.0),
+                             wall_dims(side, DOOR_W, 0.2, 2.0)))
+    # One floor under the whole station: top at 0.1, like the other demos.
+    objs.append(collider("deck", [(COLS - 1) * CELL / 2, -0.1,
+                                  (ROWS - 1) * CELL / 2],
+                         [COLS * CELL + 8, 0.4, ROWS * CELL + 8]))
+    return objs
+
+
+# ----------------------------------------------------------------- features
+def sign(name, cell, side, lateral, y, texture, w=1.6, h=0.8):
+    """A sign plate on a wall, 2 cm proud of it."""
+    return slab(name, on_wall(cell, side, lateral, y, 0.02),
+                wall_dims(side, w, h, 0.04), texture)
+
+
+def airlock(pid, dest, cell, side, label_tex):
+    """Doorway portal in `side` of `cell`, with a hazard-striped frame."""
+    objs = []
+    post = 0.3
+    for part, lateral in (("l", -(DOOR_W + post) / 2),
+                          ("r", (DOOR_W + post) / 2)):
+        objs.append(slab(f"{pid}_post_{part}",
+                         on_wall(cell, side, lateral, DOOR_H / 2, 0.08),
+                         wall_dims(side, post, DOOR_H, 0.16), "stripes"))
+    objs.append(slab(f"{pid}_lintel",
+                     on_wall(cell, side, 0.0, DOOR_H + 0.15, 0.08),
+                     wall_dims(side, DOOR_W + 2 * post, 0.3, 0.16),
+                     "stripes"))
+    # The sign goes on the wall to the right of the door, seen from inside.
+    right = {"N": "E", "S": "W", "E": "S", "W": "N"}[side]
+    objs.append(sign(f"{pid}_sign", cell, right, 0.0, 2.6, label_tex))
+    portal = {
+        "id": pid,
+        "name": pid.replace("_", " ").title(),
+        "type": "doorway",
+        "position": r(on_wall(cell, side, 0.0, DOOR_H / 2,
+                              PORTAL_INSET - WALL_INSET)),
+        "normal": inward(side),
         "width": DOOR_W,
         "height": DOOR_H,
         "destination": dest,
@@ -255,52 +396,42 @@ def doorway(pid, name, position, normal, dest):
         "visible": True,
         "framebuffer": {"width": 1024, "height": 1024},
     }
+    return objs, portal
 
 
-def door_pair(west_id, west_x, east_id, east_x, west_name, east_name):
-    """A doorway through an east-west wall pair: `west_id` sits in the east
-    wall of the western space (x = west_x, facing -X), `east_id` in the
-    west wall of the eastern space (x = east_x, facing +X)."""
-    y = DOOR_H / 2
-    return [
-        doorway(west_id, west_name, [west_x - INSET, y, 0.0],
-                [-1.0, 0.0, 0.0], east_id),
-        doorway(east_id, east_name, [east_x + INSET, y, 0.0],
-                [1.0, 0.0, 0.0], west_id),
-    ]
-
-
-def mirror(cx, cz):
-    """A tinted mirror (self-linked portal) on Room B's north wall, in a
-    wooden frame."""
-    w, h, lift = 3.0, 4.0, 0.8
-    z = cz - ROOM_HALF
+def washroom_mirror(cell, side):
+    """A steel mirror on the end wall of a dead end, in a dark metal frame,
+    with the WASH sign above it."""
+    w, h, lift = 2.0, 2.2, 0.9
     cy = lift + h / 2
-    t = 0.15
+    t = 0.12
     objs = [
-        slab("b_mirror_frame_top", [cx, cy + h / 2 + t / 2, z + 0.05],
-             [w + 2 * t, t, 0.1], "frame"),
-        slab("b_mirror_frame_bottom", [cx, cy - h / 2 - t / 2, z + 0.05],
-             [w + 2 * t, t, 0.1], "frame"),
-        slab("b_mirror_frame_l", [cx - w / 2 - t / 2, cy, z + 0.05],
-             [t, h, 0.1], "frame"),
-        slab("b_mirror_frame_r", [cx + w / 2 + t / 2, cy, z + 0.05],
-             [t, h, 0.1], "frame"),
+        slab("wash_frame_top", on_wall(cell, side, 0.0, cy + h / 2 + t / 2,
+                                       0.04),
+             wall_dims(side, w + 2 * t, t, 0.08), "metal"),
+        slab("wash_frame_bottom", on_wall(cell, side, 0.0,
+                                          cy - h / 2 - t / 2, 0.04),
+             wall_dims(side, w + 2 * t, t, 0.08), "metal"),
+        slab("wash_frame_l", on_wall(cell, side, -w / 2 - t / 2, cy, 0.04),
+             wall_dims(side, t, h, 0.08), "metal"),
+        slab("wash_frame_r", on_wall(cell, side, w / 2 + t / 2, cy, 0.04),
+             wall_dims(side, t, h, 0.08), "metal"),
+        sign("wash_sign", cell, side, 0.0, 3.55, "sign_wash", 1.2, 0.5),
     ]
     portal = {
-        "id": "mirror_b",
-        "name": "Room B mirror",
+        "id": "wash_mirror",
+        "name": "Washroom mirror",
         "type": "mirror",
-        "position": [cx, cy, z + INSET],
-        "normal": [0.0, 0.0, 1.0],
+        "position": r(on_wall(cell, side, 0.0, cy, 0.06)),
+        "normal": inward(side),
         "width": w,
         "height": h,
-        "destination": "mirror_b",
+        "destination": "wash_mirror",
         "passable": False,
         "open": True,
         "mirrorOverlay": True,
-        "mirrorIntensity": 0.35,
-        "mirrorTint": [0.7, 0.85, 1.0],
+        "mirrorIntensity": 0.3,
+        "mirrorTint": [0.75, 0.85, 0.8],
         "enabled": True,
         "visible": True,
         "framebuffer": {"width": 1024, "height": 1024},
@@ -308,66 +439,197 @@ def mirror(cx, cz):
     return objs, portal
 
 
+def monitor(cell, side):
+    """A monitor on the entry corridor's wall showing a camera up in a
+    corner of the cargo hold, behind a green CRT overlay."""
+    w, h = 2.4, 1.5                          # 16:10, matches the framebuffer
+    cy = 2.15
+    b = 0.16
+    objs = [
+        slab("monitor_bezel", on_wall(cell, side, 0.0, cy, 0.04),
+             wall_dims(side, w + 2 * b, h + 2 * b, 0.08), "bezel"),
+        sign("monitor_sign", cell, side, 0.0, 3.55, "sign_mother", 1.2, 0.5),
+    ]
+    hx0, hz0 = centre((3, 3))
+    hx1, hz1 = centre((5, 5))
+    portal = {
+        "id": "hold_monitor",
+        "name": "Cargo hold camera",
+        "type": "screen",
+        "position": r(on_wall(cell, side, 0.0, cy, 0.09)),
+        "normal": inward(side),
+        "width": w,
+        "height": h,
+        "camera": {
+            # high in the hold's north-east corner, looking across it
+            "position": r([hx1 + 1.6, 3.6, hz0 - 1.6]),
+            "target": r([hx0 - 0.5, 0.8, hz1 + 0.5]),
+            "fov": 80.0,
+        },
+        "passable": False,
+        "open": True,
+        "enabled": True,
+        "visible": True,
+        "framebuffer": {"width": 1024, "height": 640},
+        "overlay": {"texture": CRT_OVERLAY, "opacity": 0.85},
+    }
+    return objs, portal
+
+
+def hold_cargo(rng):
+    """Stacks of crates in the cargo hold, leaving lanes between them."""
+    x0, z0 = centre((3, 3))
+    x1, z1 = centre((5, 5))
+    kinds = ["crate_olive", "crate_steel", "crate_hazard"]
+    objs = []
+    stacks = [  # (x, z, footprint cols, rows, height)
+        (x0 - 0.6, z0 - 0.6, 2, 2, 2),
+        (x1 + 0.6, z1 + 0.6, 2, 1, 3),
+        (x1 + 0.6, z0 - 0.6, 1, 2, 2),
+        (x0 - 0.6, z1 + 0.6, 1, 1, 1),
+        ((x0 + x1) / 2 + 2.0, (z0 + z1) / 2 - 1.5, 1, 1, 2),
+    ]
+    s = 0.7                                   # crate half extent
+    for k, (sx, sz, nx, nz, nh) in enumerate(stacks):
+        for i in range(nx):
+            for j in range(nz):
+                for lvl in range(nh - (1 if (i + j) % 2 else 0)):
+                    objs.append(crate(
+                        f"hold_crate_{k}_{i}{j}{lvl}",
+                        [sx + (i - (nx - 1) / 2) * 2 * s * 1.02,
+                         s + lvl * 2 * s,
+                         sz + (j - (nz - 1) / 2) * 2 * s * 1.02],
+                        s, rng.choice(kinds)))
+    # a few loose ones to push about
+    for k, (dx, dz) in enumerate([(-1.0, 2.2), (2.6, 1.0), (0.4, -2.4)]):
+        objs.append(crate(f"hold_loose_{k}",
+                          [(x0 + x1) / 2 + dx, 0.45, (z0 + z1) / 2 + dz],
+                          0.4, rng.choice(kinds), loose=True))
+    return objs
+
+
 # ------------------------------------------------------------------- build
 def build():
-    objects = []
-    objects += room("a", ROOM_A, door_sides="E")
-    objects += hallway("h", HALL)
-    objects += room("b", ROOM_B, door_sides="W")
+    rng = random.Random(SEED)
+    open_edges = generate_maze(rng)
 
-    # Props that tell the spaces apart at a glance.
-    ax, az = ROOM_A
-    bx, bz = ROOM_B
-    hx, hz = HALL
-    objects += [
-        crate("a_crate_0", [ax + 4.0, 0.75, az - 5.0], 0.75, "crate"),
-        crate("a_crate_1", [ax + 4.0, 0.5, az + 5.0], 0.5, "crate"),
-        crate("a_crate_2", [ax - 5.0, 1.0, az - 4.5], 1.0, "crate"),
-        crate("h_barrel_0", [hx - 2.0, 0.4, hz + 1.4], 0.4, "barrel"),
-        crate("h_barrel_1", [hx + 3.0, 0.4, hz - 1.4], 0.4, "barrel"),
-        crate("b_cargo_0", [bx + 4.5, 1.0, bz + 4.5], 1.0, "cargo"),
-        crate("b_cargo_1", [bx + 4.5, 1.0, bz - 3.0], 1.0, "cargo"),
-        crate("b_barrel_0", [bx - 4.0, 0.5, bz + 5.0], 0.5, "barrel"),
-    ]
+    cells = [(c, row) for row in range(ROWS) for c in range(COLS)]
+    dead_ends = [cell for cell in cells
+                 if len(open_sides(cell, open_edges)) == 1
+                 and cell not in (AIRLOCK_1, AIRLOCK_2, START)
+                 and cell not in HOLD]
+    # The washroom is the dead end farthest from the start.
+    sx, sz = START
+    wash = max(dead_ends, key=lambda c: (c[0] - sx) ** 2 + (c[1] - sz) ** 2)
+    wash_side = OPPOSITE[open_sides(wash, open_edges)[0]]
+
+    doors = {
+        edge(AIRLOCK_1, "W"): (AIRLOCK_1, "W"),
+        edge(AIRLOCK_2, "E"): (AIRLOCK_2, "E"),
+    }
+
+    def wall_tex(cell, side):
+        if cell in (AIRLOCK_1, AIRLOCK_2) or cell in HOLD:
+            return "wall_hazard" if cell not in HOLD else "wall_pipes"
+        h = (cell[0] * 7 + cell[1] * 13 + "NSEW".index(side) * 5) % 5
+        return "wall_pipes" if h == 0 else "wall"
+
+    objects = []
+    for cell in cells:
+        objects += cell_surfaces(cell, open_edges, wall_tex,
+                                 "floor_hold" if cell in HOLD else "floor")
+    objects += wall_colliders(open_edges, doors)
 
     portals = []
-    portals += door_pair("door_a_hall", ax + ROOM_HALF,
-                         "door_hall_a", hx - HALL_HALF_LEN,
-                         "Room A -> hallway", "hallway -> Room A")
-    portals += door_pair("door_hall_b", hx + HALL_HALF_LEN,
-                         "door_b_hall", bx - ROOM_HALF,
-                         "hallway -> Room B", "Room B -> hallway")
-    o, p = mirror(bx, bz)
+    for pid, dest, cell, side, label in (
+            ("airlock_1", "airlock_2", AIRLOCK_1, "W", "sign_airlock_1"),
+            ("airlock_2", "airlock_1", AIRLOCK_2, "E", "sign_airlock_2")):
+        o, p = airlock(pid, dest, cell, side, label)
+        objects += o
+        portals.append(p)
+
+    o, p = washroom_mirror(wash, wash_side)
     objects += o
     portals.append(p)
 
+    o, p = monitor(ENTRY[1], "N")
+    objects += o
+    portals.append(p)
+
+    # Signs: cargo hold at the end of the entry corridor, deck markers in
+    # some corridors.
+    objects.append(sign("sign_cargo_entry", ENTRY[2], "S", 0.0, 2.6,
+                        "sign_cargo"))
+    deck_cells = [c for c in cells if c not in HOLD and c not in ENTRY
+                  and len(open_sides(c, open_edges)) == 2
+                  and set(open_sides(c, open_edges)) in ({"N", "S"},
+                                                          {"E", "W"})]
+    for k, cell in enumerate(rng.sample(deck_cells, 5)):
+        side = sorted(set("NSEW") - set(open_sides(cell, open_edges)))[0]
+        objects.append(sign(f"sign_deck_{k}", cell, side, 0.0, 2.7,
+                            "sign_deck"))
+
+    # Cargo: stacks in the hold, a crate or two in the other dead ends.
+    objects += hold_cargo(rng)
+    kinds = ["crate_olive", "crate_steel", "crate_hazard"]
+    for k, cell in enumerate(c for c in dead_ends if c != wash):
+        end = OPPOSITE[open_sides(cell, open_edges)[0]]
+        lateral = rng.choice([-1.0, 1.0]) * 0.9
+        objects.append(crate(f"deadend_crate_{k}",
+                             on_wall(cell, end, lateral, 0.6, 0.65),
+                             0.6, rng.choice(kinds)))
+        if rng.random() < 0.5:
+            objects.append(crate(f"deadend_crate_{k}_top",
+                                 on_wall(cell, end, lateral, 1.75, 0.65),
+                                 0.55, rng.choice(kinds)))
+
+    sx_w, sz_w = centre(START)
     return {
         "version": "1.0",
         "scene": {
-            "name": "Rooms: two rooms and a hallway",
+            "name": "Rooms: derelict station maze",
             "_doc": (
                 "Generated by Demo/Rooms/generate_scene.py - edit that, "
-                "not this file. Room A (start, sandstone), a hallway "
-                "(stone) and Room B (grey brick, mirror on the north "
-                "wall) are separate shells 60 units apart, joined only by "
-                "two pairs of doorway portals: door_a_hall <-> "
-                "door_hall_a and door_hall_b <-> door_b_hall. Doored "
-                "walls have colliders with a door-sized gap so the "
-                "player can walk through."
+                "not this file. A 9 x 9 maze of 4 x 4 x 4 corridor cells "
+                "around cargo hold C (3 x 3 cells). You start at the west "
+                "end of the entry corridor; its monitor shows a camera in "
+                "the hold. airlock_1 (north-west) <-> airlock_2 "
+                "(south-east) is a doorway pair across the station; "
+                "wash_mirror is in the dead end farthest from the start."
             ),
             "camera": {
-                "position": [ax - 3.0, CAM_Y, az],
+                "position": [sx_w - 0.5, CAM_Y, sz_w],
                 "yaw": 0.0,
                 "pitch": 0.0,
             },
-            "ambient": [0.45, 0.45, 0.45, 1.0],
+            "ambient": [0.5, 0.52, 0.5, 1.0],
             "textures": {name: {"file": f, "type": "diffuse"}
                          for name, f in TEXTURES.items()},
-            "materials": {"default": {"shininess": 32.0}},
+            "materials": {"default": {"shininess": 24.0}},
             "objects": objects,
             "portals": portals,
         },
     }
+
+
+def ascii_map(open_edges, wash):
+    """Top-down plan for the console: north up, west left."""
+    marks = {AIRLOCK_1: "1", AIRLOCK_2: "2", START: "@", wash: "W"}
+    lines = []
+    for row in range(ROWS):
+        top = "+"
+        mid = ""
+        for c in range(COLS):
+            top += ("   " if ("h", c, row) in open_edges else "---") + "+"
+            west = " " if ("v", c, row) in open_edges else "|"
+            if (c, row) == AIRLOCK_1:
+                west = "]"
+            mark = marks.get((c, row), "#" if (c, row) in HOLD else " ")
+            mid += west + f" {mark} "
+        east = "[" if (COLS - 1, row) == AIRLOCK_2 else "|"
+        lines += [top, mid + east]
+    lines.append("+" + "---+" * COLS)
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
@@ -375,5 +637,11 @@ if __name__ == "__main__":
     scene = build()
     out = here / "rooms_scene.json"
     out.write_text(json.dumps(scene, indent=2) + "\n")
+    rng = random.Random(SEED)
+    edges = generate_maze(rng)
+    wash = next(p["position"] for p in scene["scene"]["portals"]
+                if p["id"] == "wash_mirror")
+    wash_cell = (round(wash[0] / CELL), round(wash[2] / CELL))
+    print(ascii_map(edges, wash_cell))
     print(f"Wrote {out}: {len(scene['scene']['objects'])} objects, "
           f"{len(scene['scene']['portals'])} portals")

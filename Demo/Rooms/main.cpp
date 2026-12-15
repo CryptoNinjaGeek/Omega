@@ -1,11 +1,12 @@
-// Rooms demo — two rooms connected by a hallway, joined by doorway portals.
+// Rooms demo — a maze of corridors on a derelict space station.
 //
-//   Room A (start)  --door-->  hallway  --door-->  Room B (mirror)
-//
-// The three spaces are separate closed shells far apart in the world; the
-// doorway portals are the only thing that joins them. Look through a door
-// to see the next space, walk through it to go there. The scene comes from
-// `rooms_scene.json`, written by `generate_scene.py`.
+// A 9 x 9 maze of corridors around a cargo hold, in the "used future" look
+// of the 1979 film's freighter (textures from `generate_textures.py`). Two
+// airlocks on opposite corners are a pair of doorway portals: walk into one
+// and you come out of the other. The entry corridor has a monitor showing a
+// camera in the cargo hold, and a washroom in a dead end has a mirror.
+// You carry a flashlight (F). The scene comes from `rooms_scene.json`,
+// written by `generate_scene.py`.
 
 #include <filesystem>
 #include <iostream>
@@ -24,6 +25,7 @@
 #include <geometry/PortalRenderer.h>
 #include <geometry/Scene.h>
 #include <render/CameraFPS.h>
+#include <render/SpotLight.h>
 #include <render/ScriptedCapture.h>
 #include <render/Window.h>
 #include <system/FileSystem.h>
@@ -41,14 +43,17 @@ using namespace omega;
 namespace {
 
 void printHelpBanner(bool useStencilPortals, int recursionDepth) {
-  std::cout << "\n=== Rooms Demo ================================================\n"
-            << "Two rooms connected by a hallway with doorway portals:\n"
-            << "  Room A (start, sandstone) <-> hallway (stone) <-> Room B (grey\n"
-            << "  brick, mirror on the north wall). The three are separate\n"
-            << "  spaces; look through a doorway to see the next one, walk\n"
-            << "  through it to go there.\n"
+  std::cout << "\n=== Rooms Demo: Deck C ========================================\n"
+            << "A maze of corridors on a derelict station, around cargo hold C.\n"
+            << "  * You start in the entry corridor; its monitor shows a camera\n"
+            << "    in the cargo hold straight ahead.\n"
+            << "  * Airlock 1 (north-west corner) and Airlock 2 (south-east)\n"
+            << "    are joined: walk into one, come out of the other.\n"
+            << "  * Somewhere in a dead end is the crew washroom, with a mirror.\n"
+            << "  * Small crates can be pushed about; stacks are fixed.\n"
             << "\n"
             << "Movement:   WASD / mouse look  |  ESC quit\n"
+            << "Flashlight: F   on/off\n"
             << "Pipeline:   P   toggle stencil <-> FBO portals\n"
             << "Depth:      1/2/3/4  max portal recursion (current: "
             << recursionDepth << ")\n"
@@ -146,6 +151,23 @@ class RoomsWindow : public Window {
     scene_->add(camera_);
     scene_->setCurrentCamera(0);
 
+    // A flashlight that follows the view. Lights are applied to objects
+    // when they're added, so hand the scene its new light list.
+    flashlight_ = std::make_shared<SpotLight>(SpotLightInput{
+        .tracking = camera_,
+        .position = cameraPos,
+        .direction = camera_->front(),
+        .ambient = glm::vec3(0.0f),
+        .diffuse = glm::vec3(1.25f, 1.2f, 1.05f),
+        .specular = glm::vec3(0.45f),
+        .constant = 1.0f,
+        .linear = 0.045f,
+        .quadratic = 0.0075f,
+        .cutOff = glm::cos(glm::radians(16.0f)),
+        .outerCutOff = glm::cos(glm::radians(27.0f)),
+    });
+    setFlashlight(true);
+
     // The player's body, for the mirror and doorways (hidden from the
     // player's own view). The camera is the centre of a physics sphere of
     // radius 0.55 x its spawn height, resting on a floor collider 0.1 thick.
@@ -194,6 +216,7 @@ class RoomsWindow : public Window {
         case KEY_3: setRecursionDepth(3); return;
         case KEY_4: setRecursionDepth(4); return;
         case KEY_R: togglePortalRendererEnabled(); return;
+        case KEY_F: setFlashlight(!flashlightOn_); return;
         case KEY_B:
           if (avatar_) {
             avatar_->setVisible(!avatar_->isVisible());
@@ -209,6 +232,18 @@ class RoomsWindow : public Window {
   }
 
  private:
+  void setFlashlight(bool on) {
+    if (!scene_ || !flashlight_) return;
+    auto lights = scene_->sceneLights();
+    std::erase(lights, flashlight_);
+    if (on) lights.push_back(flashlight_);
+    scene_->lights(lights);
+    if (flashlightOn_ != on) {
+      OMEGA_LOG_INFO("rooms-demo", "Flashlight {}", on ? "on" : "off");
+    }
+    flashlightOn_ = on;
+  }
+
   void togglePipeline() {
     auto pr = scene_ ? scene_->getPortalRenderer() : nullptr;
     if (!pr) return;
@@ -266,6 +301,8 @@ class RoomsWindow : public Window {
   std::unique_ptr<PlayerAvatar> avatar_;
   std::optional<ScriptedCapture> capture_;
   std::optional<glm::vec3> lastCameraPosition_;
+  std::shared_ptr<Light> flashlight_;
+  bool flashlightOn_{false};
 
   bool useStencilPortals_{false};
   int recursionDepth_{2};

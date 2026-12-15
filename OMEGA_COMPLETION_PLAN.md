@@ -152,7 +152,7 @@ void main() {
 
 **Exit criteria for Phase 1:** walking up to a portal in the Rooms demo shows a correctly clipped, correctly framed view of the destination room; a self-linked portal renders as a mirror with optional tint; nested portals up to depth 3 render without visual artifacts.
 
-> Rooms demo: until 2026-12 its `rooms_scene.json` was a single imported Blender mesh with no portals, so these criteria were checked in the Portal and Castle demos instead. It is now two rooms and a hallway joined by doorway portals (see Phase 4 "As built"); `./bin/Rooms --capture out.tga --pose -3,2,0,0,0` shows the hallway through Room A's door and Room B through the hallway's far door (depth 2), and `--pose 120,2,-2,-90,0` shows Room B's tinted mirror.
+> Rooms demo: until 2026-12 its `rooms_scene.json` was a single imported Blender mesh with no portals, so these criteria were checked in the Portal and Castle demos instead. It is now a space-station corridor maze (see Phase 4 "As built"): `./bin/Rooms --capture out.tga --pose 3,2,0,180,0` shows the far side of the station through Airlock 1, the start pose `-0.5,2,16,0,0` shows the entry corridor's monitor (a screen portal with a CRT overlay), and `--pose 28,2,6.2,90,0` shows the washroom mirror.
 
 ---
 
@@ -290,7 +290,7 @@ A portal whose destination is itself (`isMirror()`) never teleports, regardless 
 - No nudge past the destination plane is needed: the player lands behind the destination portal, so next frame's test starts on its back side and can't fire.
 - `PortalRenderer::carryThroughPortals(camera, prevPos)` is called from the demo windows' `process()` (Castle, Portal, Rooms) rather than `Scene::process`. Crossing a closed door, mirror or screen pushes the camera back instead.
 - The player is a physics sphere, so a doorway needs a hole in its wall's collision: the Castle generator replaces each doored wall's collider with blocks around a door-sized hole plus a floor sill under it.
-- Rooms demo (the Phase 4 exit criterion): `Demo/Rooms/generate_scene.py` writes `rooms_scene.json` — Room A, a hallway and Room B as separate shells 60 units apart, joined by the doorway pairs `door_a_hall`↔`door_hall_a` and `door_hall_b`↔`door_b_hall`, with the same gap-and-sill colliders as Castle, plus a mirror in Room B and a `PlayerAvatar` (B). `./bin/Rooms --capture out.tga --pose 3,2,0,0,0 --walk 4.5` logs "Walked through 'door_a_hall'" then "'door_hall_b'" and ends in Room B; `--pose 117,2,0,180,0 --walk 4.5` walks back to Room A.
+- Rooms demo (the Phase 4 exit criterion): `Demo/Rooms/generate_scene.py` writes `rooms_scene.json` — a seeded 9 x 9 maze of corridor cells around a cargo hold, with textures from `generate_textures.py`. Airlock 1 (north-west) and Airlock 2 (south-east) are a doorway pair with the same gap-and-sill colliders as Castle; there is a washroom mirror, a monitor showing the hold, a `PlayerAvatar` (B) and a flashlight (F). `./bin/Rooms --capture out.tga --pose 3,2,0,180,0 --walk 2.5` logs "Walked through 'airlock_1'" and ends in the south corridor by Airlock 2.
 
 ---
 
@@ -324,7 +324,7 @@ Output is a `Scene` directly, or a serialized JSON consumable by `PortalSceneLoa
 
 Replace `Demo/Rooms/rooms_scene.json` generation step with a `--generate width height seed` CLI flag on the demo that calls `LabyrinthGenerator` + `RoomBuilder` at startup.
 
-> Today `rooms_scene.json` is a fixed two-rooms-and-a-hallway scene written by `Demo/Rooms/generate_scene.py` (see Phase 4 "As built"); its `wall()` helper (plane tiles + door-gap colliders) and `door_pair()` are what `RoomBuilder` needs per cell edge. `--generate` should keep that scene as the default when no flag is given.
+> Today `rooms_scene.json` is a seeded corridor maze written by `Demo/Rooms/generate_scene.py` (see Phase 4 "As built"); its maze generator, per-cell surfaces, merged wall colliders and airlock helper are what `RoomBuilder` needs per cell edge. `--generate` should keep that scene as the default when no flag is given.
 
 **Exit criteria:** running `./bin/Rooms --generate 5 5 42` produces a walkable 5×5 labyrinth with doors, consistent across runs with the same seed.
 
