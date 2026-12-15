@@ -49,6 +49,7 @@ add_library(oEngine SHARED
         include/render/CameraFly.h
         include/render/CameraFPS.h
         include/render/PortalCamera.h
+        include/render/ScriptedCapture.h
 
         include/render/Shader.h
         include/render/Texture.h
@@ -87,6 +88,7 @@ add_library(oEngine SHARED
         src/render/CameraFly.cpp
         src/render/CameraFPS.cpp
         src/render/PortalCamera.cpp
+        src/render/ScriptedCapture.cpp
         src/render/PortalViewCamera.cpp
         src/render/Frustum.cpp
 

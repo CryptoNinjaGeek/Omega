@@ -29,11 +29,17 @@ uniform sampler2D overlayTexture;
 uniform float     overlayOpacity;
 
 // Stencil pipeline: the portal's picture is already on screen (drawn
-// through a stencil mask), so only the overlay is drawn, alpha-blended.
+// through a stencil mask), so only the overlay is drawn, alpha-blended —
+// or, with tintOnly, the colour tint, multiplied in.
 uniform bool overlayOnly;
+uniform bool tintOnly;
 
 void main()
 {
+    if (overlayOnly && tintOnly) {
+        FragColor = vec4(mix(vec3(1.0), mirrorTint, mirrorIntensity), 1.0);
+        return;
+    }
     if (overlayOnly) {
         vec4 over = texture(overlayTexture, TexCoords);
         FragColor = vec4(over.rgb, clamp(over.a * overlayOpacity, 0.0, 1.0));

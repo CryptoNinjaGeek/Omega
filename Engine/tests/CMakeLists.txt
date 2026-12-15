@@ -13,6 +13,7 @@ add_executable(oEngineTests
         PortalTransformTest.cpp
         PortalCameraTest.cpp
         PortalTraversalTest.cpp
+        ScriptedCaptureTest.cpp
         FrustumTest.cpp
         LogTest.cpp
         ObjectBoundingSphereTest.cpp

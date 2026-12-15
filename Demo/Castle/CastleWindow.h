@@ -22,6 +22,7 @@
 #include <geometry/Portal.h>
 #include <geometry/PlayerAvatar.h>
 #include <render/CameraFPS.h>
+#include <render/ScriptedCapture.h>
 #include <render/Window.h>
 
 namespace omega::demo::castle {
@@ -44,18 +45,11 @@ class CastleWindow : public omega::render::Window {
   bool render() override;
   void mouseMoveEvent(float x, float y) override;
 
-  // Scripted screenshot (--capture): put the camera at `position` facing
-  // `yaw`/`pitch`, optionally walk forward for `walkSeconds` (to go through
-  // a doorway), then save the frame as a TGA and quit. Mouse look is
-  // ignored meanwhile so the shot is reproducible.
-  struct Capture {
-    std::string path;
-    glm::vec3 position{0.0f, 2.0f, 0.0f};
-    float yaw{-90.0f};
-    float pitch{0.0f};
-    float walkSeconds{0.0f};
-  };
-  void setCapture(const Capture &capture) { capture_ = capture; }
+  // Scripted screenshot (--capture, see render::ScriptedCapture). Mouse
+  // look is ignored meanwhile so the shot is reproducible.
+  void setCapture(const omega::render::ScriptedCapture::Plan &plan) {
+    capture_.emplace(plan);
+  }
 
   void keyEvent(int state, int key, int modifier, bool repeat) override;
 
@@ -77,14 +71,7 @@ class CastleWindow : public omega::render::Window {
   std::shared_ptr<omega::render::CameraFPS> camera_;
   std::map<std::string, std::shared_ptr<omega::geometry::Portal>> portalsById_;
   std::unique_ptr<omega::geometry::PlayerAvatar> avatar_;
-  std::optional<Capture> capture_;
-  float captureElapsed_{0.0f};
-  bool capturePosed_{false};
-  bool captureNow_{false};
-  double captureRenderSeconds_{0.0};
-  int captureRenderFrames_{0};
-  void advanceCapture();
-  void saveFrame(const std::string &path) const;
+  std::optional<omega::render::ScriptedCapture> capture_;
 
   // Camera position last frame, for doorway crossing tests.
   std::optional<glm::vec3> lastCameraPosition_;

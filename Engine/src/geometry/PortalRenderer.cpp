@@ -1083,7 +1083,9 @@ void PortalRenderer::drawOverlaysStencil(
     const std::vector<std::shared_ptr<Portal>>& portals,
     std::shared_ptr<Camera> camera) {
   bool any = false;
-  for (const auto& p : portals) any = any || (p && p->getOverlayTexture());
+  for (const auto& p : portals) {
+    any = any || (p && (p->getOverlayTexture() || p->hasMirrorOverlay()));
+  }
   if (!any || !ensurePortalShader()) return;
 
   portalShader_->use();
@@ -1099,6 +1101,7 @@ void PortalRenderer::drawOverlaysStencil(
   glUniformMatrix4fv(loc("view"), 1, GL_FALSE, &view[0][0]);
   glUniform1i(loc("overlayOnly"), 1);
   glUniform1i(loc("hasOverlay"), 1);
+  glUniform1i(loc("hasMirrorOverlay"), 0);
   glUniform1i(loc("overlayTexture"), 1);
   glUniform1i(loc("portalTexture"), 1);
 
@@ -1111,19 +1114,36 @@ void PortalRenderer::drawOverlaysStencil(
   if (mirrored) glFrontFace(GL_CW);
   for (const auto& portal : portals) {
     const auto overlay = portal ? portal->getOverlayTexture() : nullptr;
-    auto quad = overlay ? ensurePortalQuadObject(portal) : nullptr;
+    const bool tint = portal && portal->hasMirrorOverlay();
+    auto quad = (overlay || tint) ? ensurePortalQuadObject(portal) : nullptr;
     if (!quad || quad->getVAO() == 0) continue;
     const glm::mat4 model = quad->getModel();
     glUniformMatrix4fv(loc("model"), 1, GL_FALSE, &model[0][0]);
-    glUniform1f(loc("overlayOpacity"), portal->getOverlayOpacity());
-    overlay->activate(1);
-    glBindVertexArray(quad->getVAO());
-    if (quad->getType() == ObjectType::Elements) {
-      glDrawElements(GL_TRIANGLES, quad->getCount(), GL_UNSIGNED_INT, 0);
-    } else {
-      glDrawArrays(GL_TRIANGLES, 0, quad->getCount());
+    auto draw = [&] {
+      glBindVertexArray(quad->getVAO());
+      if (quad->getType() == ObjectType::Elements) {
+        glDrawElements(GL_TRIANGLES, quad->getCount(), GL_UNSIGNED_INT, 0);
+      } else {
+        glDrawArrays(GL_TRIANGLES, 0, quad->getCount());
+      }
+      glBindVertexArray(0);
+    };
+    // Tint first, then the overlay on top — the order portal.fs uses.
+    if (tint) {
+      const glm::vec3 t = portal->getMirrorTint();
+      glUniform1i(loc("tintOnly"), 1);
+      glUniform3f(loc("mirrorTint"), t.x, t.y, t.z);
+      glUniform1f(loc("mirrorIntensity"), portal->getMirrorIntensity());
+      glBlendFunc(GL_DST_COLOR, GL_ZERO);
+      draw();
+      glUniform1i(loc("tintOnly"), 0);
+      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
-    glBindVertexArray(0);
+    if (overlay) {
+      glUniform1f(loc("overlayOpacity"), portal->getOverlayOpacity());
+      overlay->activate(1);
+      draw();
+    }
   }
   if (mirrored) glFrontFace(GL_CCW);
   glActiveTexture(GL_TEXTURE1);

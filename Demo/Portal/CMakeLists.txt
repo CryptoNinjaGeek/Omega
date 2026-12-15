@@ -26,19 +26,29 @@ target_link_libraries(Portal oEngine)
 target_compile_definitions(Portal PRIVATE IMPORT_ENGINE_LIB)
 target_compile_options(Portal PRIVATE -Wno-deprecated-declarations)
 
-# Copy scene JSON file and portal shaders to bin directory
-# Ensure bin directory exists and copy the files
+# The scene JSON files are copied by their own rules so editing one is
+# picked up by the next build even when no C++ changed — a POST_BUILD step
+# only runs when the executable relinks.
+set(PORTAL_SCENE_COPIES)
+foreach(scene portal_scene tunnel_scene showcase_scene)
+    set(dst ${CMAKE_SOURCE_DIR}/bin/${scene}.json)
+    add_custom_command(
+        OUTPUT ${dst}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/bin
+        COMMAND ${CMAKE_COMMAND} -E copy
+            ${CMAKE_CURRENT_SOURCE_DIR}/${scene}.json ${dst}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${scene}.json
+        COMMENT "Copying ${scene}.json to bin/"
+        VERBATIM
+    )
+    list(APPEND PORTAL_SCENE_COPIES ${dst})
+endforeach()
+add_custom_target(PortalScenes ALL DEPENDS ${PORTAL_SCENE_COPIES})
+add_dependencies(Portal PortalScenes)
+
+# Ship the portal/core shaders alongside the binary.
 add_custom_command(TARGET Portal POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/bin
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/portal_scene.json
-        ${CMAKE_SOURCE_DIR}/bin/portal_scene.json
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/tunnel_scene.json
-        ${CMAKE_SOURCE_DIR}/bin/tunnel_scene.json
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/showcase_scene.json
-        ${CMAKE_SOURCE_DIR}/bin/showcase_scene.json
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/Demo/Resources/shaders/portal.vs
         ${CMAKE_SOURCE_DIR}/bin/portal.vs
@@ -51,7 +61,7 @@ add_custom_command(TARGET Portal POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/Demo/Resources/shaders/core.vs
         ${CMAKE_SOURCE_DIR}/bin/core.vs
-    COMMENT "Copying scene JSON files and portal/core shaders to bin directory"
+    COMMENT "Copying portal/core shaders to bin directory"
     VERBATIM
 )
 

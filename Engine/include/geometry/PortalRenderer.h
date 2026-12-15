@@ -280,8 +280,8 @@ private:
    */
   std::shared_ptr<Object> ensurePortalQuadObject(std::shared_ptr<Portal> portal);
 
-  // Stencil pipeline: alpha-blend each portal's glass overlay (cracks,
-  // dirt) over its opening at the current level.
+  // Stencil pipeline: draw each portal's colour tint and glass overlay
+  // (cracks, dirt) over its opening at the current level.
   void drawOverlaysStencil(const std::vector<std::shared_ptr<Portal>>& portals,
                            std::shared_ptr<render::Camera> camera);
 

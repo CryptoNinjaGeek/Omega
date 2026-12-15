@@ -1,9 +1,7 @@
 #include "CastleWindow.h"
 
 #include <algorithm>
-#include <chrono>
 #include <filesystem>
-#include <fstream>
 #include <vector>
 
 #ifdef __APPLE__
@@ -164,7 +162,9 @@ CastleWindow::CastleWindow(bool useStencilPortals,
 
 void CastleWindow::process() {
   if (scene_) scene_->process(m_deltaTime);
-  if (capture_) advanceCapture();
+  if (capture_ && camera_ && capture_->update(*camera_, m_deltaTime)) {
+    lastCameraPosition_.reset();  // placed, not walked
+  }
   Window::process();
   carryThroughDoorways();
   if (avatar_) avatar_->update(m_deltaTime);
@@ -173,46 +173,6 @@ void CastleWindow::process() {
 void CastleWindow::mouseMoveEvent(float x, float y) {
   if (capture_) return;
   Window::mouseMoveEvent(x, y);
-}
-
-void CastleWindow::advanceCapture() {
-  if (!camera_) return;
-  if (!capturePosed_) {
-    const glm::vec3 delta = capture_->position - camera_->currentPosition();
-    camera_->applyRigidTransform(glm::translate(glm::mat4(1.0f), delta));
-    camera_->setOrientation(capture_->yaw, capture_->pitch);
-    lastCameraPosition_.reset();
-    capturePosed_ = true;
-    return;
-  }
-  captureElapsed_ += m_deltaTime;
-  if (captureElapsed_ < capture_->walkSeconds) {
-    camera_->processKeyboard(omega::render::FORWARD, m_deltaTime);
-  } else if (captureElapsed_ > capture_->walkSeconds + 0.75f) {
-    captureNow_ = true;  // settled: save after this frame renders
-  }
-}
-
-void CastleWindow::saveFrame(const std::string &path) const {
-  GLint vp[4];
-  glGetIntegerv(GL_VIEWPORT, vp);
-  const int w = vp[2], h = vp[3];
-  std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 4);
-  glPixelStorei(GL_PACK_ALIGNMENT, 1);
-  glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, pixels.data());
-
-  // Uncompressed 32-bit TGA, rows bottom-up — exactly what GL returns.
-  unsigned char header[18] = {};
-  header[2] = 2;
-  header[12] = w & 0xFF; header[13] = (w >> 8) & 0xFF;
-  header[14] = h & 0xFF; header[15] = (h >> 8) & 0xFF;
-  header[16] = 32;
-  header[17] = 8;
-  std::ofstream out(path, std::ios::binary);
-  out.write(reinterpret_cast<const char *>(header), sizeof header);
-  out.write(reinterpret_cast<const char *>(pixels.data()),
-            static_cast<std::streamsize>(pixels.size()));
-  OMEGA_LOG_INFO("castle-demo", "Saved {}x{} capture to {}", w, h, path);
 }
 
 void CastleWindow::carryThroughDoorways() {
@@ -234,34 +194,11 @@ void CastleWindow::carryThroughDoorways() {
 }
 
 bool CastleWindow::render() {
-  // While capturing, time the scene render itself (waiting for the GPU on
-  // both sides, so vsync doesn't count) over the frames after the walk.
-  const bool timeIt = capture_ && capturePosed_ &&
-                      captureElapsed_ > capture_->walkSeconds;
-  std::chrono::steady_clock::time_point start;
-  if (timeIt) {
-    glFinish();
-    start = std::chrono::steady_clock::now();
-  }
+  if (capture_) capture_->beginRender();
   if (scene_) scene_->render();
-  if (timeIt) {
-    glFinish();
-    captureRenderSeconds_ += std::chrono::duration<double>(
-        std::chrono::steady_clock::now() - start).count();
-    ++captureRenderFrames_;
-  }
+  if (capture_) capture_->endRender();
   const bool result = Window::render();
-  if (captureNow_) {
-    const glm::vec3 p = camera_->currentPosition();
-    const glm::vec3 f = camera_->front();
-    OMEGA_LOG_INFO("castle-demo", "Capture camera at ({:.2f}, {:.2f}, {:.2f}) facing ({:.2f}, {:.2f}, {:.2f})",
-                   p.x, p.y, p.z, f.x, f.y, f.z);
-    if (captureRenderFrames_ > 0) {
-      OMEGA_LOG_INFO("castle-demo", "Scene render took {:.2f} ms per frame (average of {} frames)",
-                     1000.0 * captureRenderSeconds_ / captureRenderFrames_,
-                     captureRenderFrames_);
-    }
-    saveFrame(capture_->path);
+  if (capture_ && camera_ && capture_->finishFrame(*camera_, "castle-demo")) {
     quit();
   }
   return result;
