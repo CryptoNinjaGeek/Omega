@@ -14,6 +14,7 @@ add_executable(oEngineTests
         PortalCameraTest.cpp
         PortalTraversalTest.cpp
         ScriptedCaptureTest.cpp
+        LightingTest.cpp
         FrustumTest.cpp
         LogTest.cpp
         ObjectBoundingSphereTest.cpp

@@ -98,3 +98,14 @@ TEST(ScriptedCaptureTest, PlacesCameraThenWalksForward) {
   EXPECT_NEAR(moved.y, 0.0f, 1e-3f);
   EXPECT_NEAR(moved.z, 0.0f, 1e-3f);
 }
+
+TEST(ScriptedCaptureTest, ParsesClipFlags) {
+  Args args({"demo", "--frames", "24", "--interval", "0.05"});
+  ScriptedCapture::Plan plan;
+  for (int i = 1; i < args.argc(); ++i) {
+    ASSERT_TRUE(ScriptedCapture::parseArg(args.argc(), args.argv.data(), i,
+                                          plan));
+  }
+  EXPECT_EQ(plan.frames, 24);
+  EXPECT_FLOAT_EQ(plan.intervalSeconds, 0.05f);
+}

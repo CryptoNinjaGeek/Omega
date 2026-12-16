@@ -170,6 +170,62 @@ def streaks(img, seed, count=18, x0=0, x1=None, y0=0, y1=None,
                                               None])
 
 
+def rust(img, seed, amount=0.35, x0=0, x1=None, y0=0, y1=None):
+    """Rust blooms: orange-brown patches with darker pitted centres,
+    strongest where noise peaks. `amount` ~ fraction of the area touched."""
+    h, w, _ = img.shape
+    x1 = w if x1 is None else x1
+    y1 = h if y1 is None else y1
+    n = noise(w, h, seed, periods=(4, 8, 16, 32, 64))
+    fine = noise(w, h, seed + 1, periods=(32, 64, 128))
+    t = 1.0 - amount
+    a = np.clip((n - t) / max(0.05, 1 - t) * 1.8, 0, 1) * (0.55 + 0.45 * fine)
+    mask = np.zeros((h, w), dtype=np.float32)
+    mask[y0:y1, x0:x1] = 1.0
+    a *= mask
+    col = rgb("#6e3a1c")[None, None, :] * (0.7 + 0.6 * fine[..., None])
+    blend(img, col, a * 0.85)
+    pits = np.clip((fine - 0.72) * 6, 0, 1) * a
+    img[:] *= (1 - 0.6 * pits)[..., None]
+
+
+def stains(img, seed, count=5, strength=0.35):
+    """Dried water stains: soft dark blotches with a darker tide-mark rim."""
+    h, w, _ = img.shape
+    rng = np.random.default_rng(seed)
+    ys, xs = np.mgrid[0:h, 0:w]
+    wobble = noise(w, h, seed + 1, periods=(8, 16, 32))
+    for _ in range(count):
+        cx, cy = rng.uniform(0, w), rng.uniform(0, h)
+        rx, ry = rng.uniform(14, 46), rng.uniform(10, 40)
+        dx = np.minimum(np.abs(xs - cx), w - np.abs(xs - cx)) / rx
+        dy = np.minimum(np.abs(ys - cy), h - np.abs(ys - cy)) / ry
+        # ragged outline: the radius wanders with noise
+        d = np.sqrt(dx * dx + dy * dy) * (0.7 + 0.6 * wobble)
+        inside = np.clip(1 - d, 0, 1) ** 0.7 * 0.45
+        rim = np.exp(-((d - 1.0) / 0.22) ** 2) * 0.45 * (0.4 + 0.6 * wobble)
+        img[:] *= (1 - strength * np.clip(inside + rim, 0, 1))[..., None]
+
+
+def scorch(img, cx, cy, radius, seed, strength=0.85):
+    """Burn mark: black core fading out through brown, ragged edge."""
+    h, w, _ = img.shape
+    ys, xs = np.mgrid[0:h, 0:w]
+    n = noise(w, h, seed, periods=(8, 16, 32))
+    d = np.sqrt((xs - cx) ** 2 + ((ys - cy) * 0.8) ** 2) / radius
+    d = d * (0.75 + 0.5 * n)
+    a = np.clip(1.2 - d, 0, 1) ** 1.5 * strength
+    blend(img, rgb("#2a1a10"), np.clip(a * 1.4, 0, 1) * 0.6)
+    img[:] *= (1 - a)[..., None]
+
+
+def weather(img, seed, rust_amount=0.22, stain_count=4):
+    """The common used-and-abused pass for structural surfaces."""
+    rust(img, seed + 500, rust_amount)
+    stains(img, seed + 600, stain_count)
+    grime(img, seed + 700, strength=0.25)
+
+
 def hazard(img, x0, y0, x1, y1, period=28, seed=0, worn=0.35):
     """Yellow/black diagonal stripes, worn."""
     h, w, _ = img.shape
@@ -348,9 +404,11 @@ def wall_padded():
     quilted(img, 70, 396, 2, 5, rgb("#c9c3b1"), 2)
     kick_plate(img, 396, H, 3)
     ribs(img, rgb("#2b2f31"))
-    streaks(img, 4, count=14, x0=RIB, x1=W - RIB, y0=80, y1=390,
-            strength=0.18)
-    grime(img, 5, strength=0.3, bottom=0.45)
+    streaks(img, 4, count=26, x0=RIB, x1=W - RIB, y0=80, y1=390,
+            strength=0.28)
+    grime(img, 5, strength=0.42, bottom=0.6)
+    weather(img, 6, rust_amount=0.12)
+    rust(img, 7, 0.45, y0=396)                     # kick plate rusts most
     return img
 
 
@@ -385,9 +443,46 @@ def wall_pipes():
         rivet(img, x, y, 2.4)
     kick_plate(img, 412, H, 13, colour="#34383a")
     ribs(img, rgb("#262a2c"))
-    streaks(img, 14, count=20, x0=RIB, x1=W - RIB, y0=300, y1=410,
-            strength=0.25)
-    grime(img, 15, strength=0.38, bottom=0.5)
+    streaks(img, 14, count=30, x0=RIB, x1=W - RIB, y0=300, y1=410,
+            strength=0.32)
+    grime(img, 15, strength=0.45, bottom=0.6)
+    weather(img, 16, rust_amount=0.3, stain_count=6)
+    return img
+
+
+def wall_damaged():
+    """Padded wall torn open: a hole into the wall cavity with cables and a
+    broken pipe, scorch marks and leaking stains around it."""
+    img = wall_padded()
+    ys, xs = np.mgrid[0:H, 0:W]
+    n = noise(W, H, 201, periods=(8, 16, 32))
+    cx, cy = 132, 250
+    d = np.sqrt(((xs - cx) / 78.0) ** 2 + ((ys - cy) / 120.0) ** 2)
+    d = d * (0.8 + 0.4 * n)
+    hole = d < 1.0
+    edge = (d >= 1.0) & (d < 1.12)
+    img[hole] = rgb("#0a0b0b")
+    img[edge] = rgb("#8c8572") * 0.7                 # torn padding lip
+    # cables hanging through the hole
+    rng = np.random.default_rng(202)
+    for k in range(7):
+        x = cx + rng.uniform(-55, 55)
+        colour = rgb(rng.choice(["#262626", "#6b1f17", "#2f4a2c",
+                                 "#7a6a1c", "#1d2a44"]))
+        sway = rng.uniform(-18, 18)
+        for y in range(int(cy - 120), int(cy + 140)):
+            t = (y - (cy - 120)) / 260.0
+            xx = int(x + sway * t * t)
+            for dx in range(-2, 3):
+                if 0 <= xx + dx < W and hole[y, xx + dx] | (y > cy):
+                    shade = 0.6 + 0.5 * (1 - abs(dx) / 2.5)
+                    img[y, xx + dx] = colour * shade
+    # broken pipe stub across the cavity
+    pipe(img, cy - 30, cy - 12, rgb("#5c6058"), x0=cx - 70, x1=cx + 10)
+    scorch(img, cx, cy - 20, 140, 203)
+    streaks(img, 204, count=30, x0=cx - 70, x1=cx + 70, y0=cy, y1=H - 20,
+            strength=0.5)
+    rust(img, 205, 0.4)
     return img
 
 
@@ -434,7 +529,8 @@ def floor_grate():
                    (S // 2, 5), (S // 2, S - 5), (5, S // 2),
                    (S - 5, S // 2)):
         rivet(img, x, y, 2.6)
-    grime(img, 32, strength=0.35)
+    grime(img, 32, strength=0.45)
+    weather(img, 33, rust_amount=0.3, stain_count=6)
     return img
 
 
@@ -451,13 +547,14 @@ def floor_plate():
         img[lug & (np.abs(v - 16) > 1.2)] -= 0.08
     img[:4, :] -= 0.18; img[:, :4] -= 0.18
     img[-2:, :] += 0.08; img[:, -2:] += 0.08
-    grime(img, 41, strength=0.42)
-    streaks(img, 42, count=6, strength=0.2)
+    grime(img, 41, strength=0.5)
+    streaks(img, 42, count=10, strength=0.25)
+    weather(img, 43, rust_amount=0.35, stain_count=7)
     return img
 
 
 # ---------------------------------------------------------------- ceilings
-def ceiling(light=True):
+def ceiling(light=True, glow=True):
     img = canvas(W, H, rgb("#2b2e30"))
     # cross beams
     for y in (0, H // 2):
@@ -470,11 +567,12 @@ def ceiling(light=True):
     if light:
         x0, x1 = 84, W - 84
         img[30:H - 30, x0:x1] = rgb("#e9f3df")
-        ys, xs = np.mgrid[0:H, 0:W]
-        dx = np.maximum(0, np.maximum(x0 - xs, xs - x1))
-        dy = np.maximum(0, np.maximum(30 - ys, ys - (H - 30)))
-        glow = np.exp(-(dx ** 2 + dy ** 2) / (2 * 26.0 ** 2))
-        img += glow[..., None] * rgb("#cfe6c4") * 0.55
+        if glow:
+            ys, xs = np.mgrid[0:H, 0:W]
+            dx = np.maximum(0, np.maximum(x0 - xs, xs - x1))
+            dy = np.maximum(0, np.maximum(30 - ys, ys - (H - 30)))
+            halo = np.exp(-(dx ** 2 + dy ** 2) / (2 * 26.0 ** 2))
+            img += halo[..., None] * rgb("#cfe6c4") * 0.55
         # diffuser grille
         for y in range(36, H - 30, 22):
             img[y:y + 3, x0:x1] = rgb("#9aa69a")
@@ -487,7 +585,32 @@ def ceiling(light=True):
         for (x, y) in ((78, 158), (178, 158), (78, 354), (178, 354)):
             rivet(img, x, y, 2.6)
         stencil_centred(img, "C-2", 256, 5, rgb("#c9b56a"), seed=52)
-    grime(img, 53 if light else 54, strength=0.3)
+    grime(img, 53 if light else 54, strength=0.4)
+    weather(img, 55 if light else 56, rust_amount=0.25)
+    return img
+
+
+def ceiling_dead():
+    """A light strip that has failed: dark, cracked diffuser with a panel
+    hanging open and soot above it."""
+    img = ceiling(light=True, glow=False)
+    x0, x1 = 84, W - 84
+    img[30:H - 30, x0:x1] = rgb("#3b4038")
+    for y in range(36, H - 30, 22):
+        img[y:y + 3, x0:x1] = rgb("#22261f")
+    ys, xs = np.mgrid[0:H, 0:W]
+    rng = np.random.default_rng(57)
+    for _ in range(14):                              # cracks
+        x, y = rng.uniform(x0, x1), rng.uniform(40, H - 40)
+        ang = rng.uniform(0, np.pi)
+        for k in range(rng.integers(20, 70)):
+            xx = int(x + k * np.cos(ang)); yy = int(y + k * np.sin(ang))
+            if x0 <= xx < x1 and 30 <= yy < H - 30:
+                img[yy, xx] = rgb("#8d9688")
+            ang += rng.normal(0, 0.15)
+    img[180:300, x0:x1] = rgb("#0b0c0b")             # missing panel: a hole
+    scorch(img, W / 2, 240, 90, 58, strength=0.7)
+    grime(img, 59, strength=0.3)
     return img
 
 
@@ -618,6 +741,11 @@ def build():
     write_png(tex / "wall_padded.png", wall_padded())
     write_png(tex / "wall_pipes.png", wall_pipes())
     write_png(tex / "wall_hazard.png", wall_hazard())
+    # A damaged wall shows its texture once across the whole 4-unit wall
+    # (one torn panel beside an intact one), so the hole doesn't repeat.
+    write_png(tex / "wall_damaged.png",
+              np.concatenate([wall_damaged(), wall_padded()], axis=1))
+    write_png(tex / "ceiling_dead.png", ceiling_dead())
     write_png(tex / "floor_grate.png", floor_grate())
     write_png(tex / "floor_plate.png", floor_plate())
     write_png(tex / "ceiling_light.png", ceiling(light=True))

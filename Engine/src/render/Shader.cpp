@@ -21,7 +21,7 @@
 using namespace omega::render;
 using namespace omega::geometry;
 
-#define MAX_POINT 4
+#define MAX_POINT 8
 #define MAX_SPOT 4
 #define MAX_DIRECTIONAL 4
 
@@ -327,6 +327,8 @@ auto Shader::getLightNumber(interface::LightType type) -> int {
   }
   return -1;
 }
+
+int Shader::maxPointLights() { return MAX_POINT; }
 
 auto Shader::turnOffLights() -> void {
   for (int no = 0; no < MAX_SPOT; no++)

@@ -63,6 +63,10 @@ add_library(oEngine SHARED
         include/render/SpotLight.h
         include/render/PointLight.h
         src/render/PointLight.cpp
+        include/render/LightAnimation.h
+        src/render/LightAnimation.cpp
+        include/render/LightSelection.h
+        src/render/LightSelection.cpp
         src/render/DirectionalLight.cpp
         src/render/SpotLight.cpp
         include/system/FileSystem.h

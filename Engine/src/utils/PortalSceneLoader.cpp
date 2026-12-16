@@ -114,6 +114,14 @@ std::shared_ptr<Scene> PortalSceneLoader::loadFromString(const std::string& json
     if (json["scene"].contains("lights")) {
       parseLights(json["scene"]["lights"], scene.get());
     }
+    applyLights(scene.get());
+
+    // Distance fog (core shader): "fog": {"color": [r,g,b], "density": d}
+    if (json["scene"].contains("fog") && json["scene"]["fog"].is_object()) {
+      const auto& fog = json["scene"]["fog"];
+      shader->setVec3("fogColor", parseVec3(fog, "color", glm::vec3(0.0f)));
+      shader->setFloat("fogDensity", parseFloat(fog, "density", 0.0f));
+    }
     
     // Parse portals
     if (json["scene"].contains("portals")) {
@@ -567,6 +575,13 @@ void PortalSceneLoader::parseObjects(const nlohmann::json& json, Scene* scene,
         }
       }
       
+      if (objJson.contains("lights") && objJson["lights"].is_array()) {
+        std::vector<std::string> ids;
+        for (const auto& id : objJson["lights"]) {
+          if (id.is_string()) ids.push_back(id.get<std::string>());
+        }
+        objectLightLists_.emplace_back(object, std::move(ids));
+      }
       scene->add(object);
     }
   }
@@ -719,6 +734,26 @@ void PortalSceneLoader::parsePortals(const nlohmann::json& json) {
   }
 }
 
+void PortalSceneLoader::applyLights(Scene* scene) {
+  // Objects were added before the lights existed, so hand every object the
+  // scene's lights now, then narrow point lights where a scene asks to.
+  scene->lights(scene->sceneLights());
+  for (const auto& [object, ids] : objectLightLists_) {
+    std::vector<const interface::Light*> allowed;
+    for (const auto& id : ids) {
+      auto it = lightsById_.find(id);
+      if (it == lightsById_.end()) {
+        OMEGA_LOG_WARN("scene-loader", "Object '{}' lists unknown light '{}'",
+                       object->name(), id);
+        continue;
+      }
+      allowed.push_back(it->second.get());
+    }
+    object->limitPointLights(std::move(allowed));
+  }
+  objectLightLists_.clear();
+}
+
 void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
   if (!json.is_array()) {
     return;
@@ -731,6 +766,11 @@ void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
     bool enabled = parseBool(lightJson, "enabled", true);
     
     if (!enabled) continue;
+    const std::string id = parseString(lightJson, "id", "");
+    auto remember = [&](std::shared_ptr<interface::Light> light) {
+      if (!id.empty()) lightsById_[id] = light;
+      scene->add(light);
+    };
     
     if (type == "directional") {
       auto direction = parseVec3(lightJson, "direction", glm::vec3(-0.2f, -1.0f, -0.3f));
@@ -744,7 +784,7 @@ void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
         .diffuse = diffuse,
         .specular = specular
       });
-      scene->add(light);
+      remember(light);
     } else if (type == "point") {
       auto position = parseVec3(lightJson, "position");
       auto ambient = parseVec3(lightJson, "ambient", glm::vec3(0.3f, 0.3f, 0.3f));
@@ -753,7 +793,24 @@ void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
       float constant = parseFloat(lightJson, "constant", 1.0f);
       float linear = parseFloat(lightJson, "linear", 0.09f);
       float quadratic = parseFloat(lightJson, "quadratic", 0.032f);
-      
+      float range = parseFloat(lightJson, "range", 0.0f);
+
+      // "animation": {"pattern": "flicker"|"strobe"|"pulse"|"dying",
+      //               "rate": per second, "min": 0..1, "seed": n}
+      LightAnimation animation;
+      if (lightJson.contains("animation") && lightJson["animation"].is_object()) {
+        const auto& a = lightJson["animation"];
+        const auto name = parseString(a, "pattern", "steady");
+        if (auto pattern = LightAnimation::patternFromString(name)) {
+          animation.pattern = *pattern;
+        } else {
+          OMEGA_LOG_WARN("scene-loader", "Unknown light pattern '{}'", name);
+        }
+        animation.rate = parseFloat(a, "rate", 1.0f);
+        animation.minLevel = parseFloat(a, "min", 0.0f);
+        animation.seed = static_cast<std::uint32_t>(parseFloat(a, "seed", 0.0f));
+      }
+
       auto light = std::make_shared<PointLight>(PointLightInput{
         .position = position,
         .ambient = ambient,
@@ -761,17 +818,20 @@ void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
         .specular = specular,
         .constant = constant,
         .linear = linear,
-        .quadratic = quadratic
+        .quadratic = quadratic,
+        .range = range,
+        .animation = animation
       });
-      scene->add(light);
+      remember(light);
     } else if (type == "spot") {
       auto position = parseVec3(lightJson, "position");
       auto direction = parseVec3(lightJson, "direction", glm::vec3(0.0f, -1.0f, 0.0f));
       auto ambient = parseVec3(lightJson, "ambient", glm::vec3(0.3f, 0.3f, 0.3f));
       auto diffuse = parseVec3(lightJson, "diffuse", glm::vec3(0.8f, 0.8f, 0.8f));
       auto specular = parseVec3(lightJson, "specular", glm::vec3(1.0f, 1.0f, 1.0f));
-      float cutOff = parseFloat(lightJson, "cutOff", 12.5f);
-      float outerCutOff = parseFloat(lightJson, "outerCutOff", 17.5f);
+      // Angles in degrees; the shader compares cosines.
+      float cutOff = glm::cos(glm::radians(parseFloat(lightJson, "cutOff", 12.5f)));
+      float outerCutOff = glm::cos(glm::radians(parseFloat(lightJson, "outerCutOff", 17.5f)));
       float constant = parseFloat(lightJson, "constant", 1.0f);
       float linear = parseFloat(lightJson, "linear", 0.09f);
       float quadratic = parseFloat(lightJson, "quadratic", 0.032f);
@@ -788,7 +848,7 @@ void PortalSceneLoader::parseLights(const nlohmann::json& json, Scene* scene) {
         .linear = linear,
         .quadratic = quadratic
       });
-      scene->add(light);
+      remember(light);
     }
   }
 }

@@ -45,6 +45,8 @@ namespace {
 void printHelpBanner(bool useStencilPortals, int recursionDepth) {
   std::cout << "\n=== Rooms Demo: Deck C ========================================\n"
             << "A maze of corridors on a derelict station, around cargo hold C.\n"
+            << "The power is failing: lamps flicker, damaged panels spark, red\n"
+            << "alarms pulse, and between them it is dark. Keep your light on.\n"
             << "  * You start in the entry corridor; its monitor shows a camera\n"
             << "    in the cargo hold straight ahead.\n"
             << "  * Airlock 1 (north-west corner) and Airlock 2 (south-east)\n"

@@ -91,6 +91,12 @@ private:
   void parseCamera(const nlohmann::json& json);
 
   std::map<std::string, std::shared_ptr<geometry::Portal>> portals_;
+  // Lights with an "id", and objects that list the point lights allowed to
+  // light them ("lights": [ids]); resolved once both are parsed.
+  std::map<std::string, std::shared_ptr<interface::Light>> lightsById_;
+  std::vector<std::pair<std::shared_ptr<geometry::Object>,
+                        std::vector<std::string>>> objectLightLists_;
+  void applyLights(geometry::Scene* scene);
   std::map<std::string, std::shared_ptr<render::Texture>> textures_;
   std::map<std::string, render::Material> materials_;
   CameraConfig cameraConfig_;
