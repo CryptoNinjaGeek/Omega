@@ -57,6 +57,8 @@ public:
   auto scale(float) -> void;
   auto process(float) -> void;
   auto prepare() -> void;
+  // Prepare a subtree added after prepare(): lights and physics bodies.
+  auto prepare(ObjectNodePtr node) -> void;
   auto debug(bool val) -> void;
 
   auto add(std::shared_ptr<ObjectNode> tree) ->void;
@@ -131,7 +133,6 @@ public:
   bool isClippingEnabled() const { return clippingEnabled_; }
 private:
   void loadModel(std::string const &path);
-  auto prepare(ObjectNodePtr node) -> void;
   auto render(ObjectNodePtr node, std::shared_ptr<render::Camera> camera) -> void;
   auto process(ObjectNodePtr node) -> void;
   auto object(std::string name, ObjectNodePtr node) -> std::shared_ptr<Object>;
