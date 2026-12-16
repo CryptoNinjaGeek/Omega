@@ -5,10 +5,10 @@
 // airlocks on opposite corners are a pair of doorway portals: walk into one
 // and you come out of the other. The entry corridor has a monitor showing a
 // camera in the cargo hold, and a washroom in a dead end has a mirror.
-// You carry a flashlight (F). A soldier stands guard in the middle of the
-// cargo hold, if his (bought, not in git) model has been copied in with
-// `prepare_soldier.sh`. The scene comes from `rooms_scene.json`, written by
-// `generate_scene.py`.
+// You carry a flashlight (F). You are a soldier, rifle at the ready, as
+// the mirror shows, if his (bought, not in git) model has been copied in
+// with `prepare_soldier.sh`; a figure of boxes otherwise. The scene comes
+// from `rooms_scene.json`, written by `generate_scene.py`.
 
 #include <filesystem>
 #include <iostream>
@@ -22,8 +22,8 @@
 #include <mach-o/dyld.h>
 #endif
 
-#include <geometry/Object.h>
 #include <geometry/PlayerAvatar.h>
+#include "SoldierAvatar.h"
 #include <geometry/Portal.h>
 #include <geometry/PortalRenderer.h>
 #include <geometry/Scene.h>
@@ -34,11 +34,7 @@
 #include <system/FileSystem.h>
 #include <system/Log.h>
 #include <system/System.h>
-#include <utils/Loader.h>
-#include <utils/ObjectGenerator.h>
 #include <utils/PortalSceneLoader.h>
-
-#include <glm/gtc/matrix_transform.hpp>
 
 using namespace omega::geometry;
 using namespace omega::render;
@@ -60,7 +56,6 @@ void printHelpBanner(bool useStencilPortals, int recursionDepth) {
             << "    are joined: walk into one, come out of the other.\n"
             << "  * Somewhere in a dead end is the crew washroom, with a mirror.\n"
             << "  * Small crates can be pushed about; stacks are fixed.\n"
-            << "  * A soldier stands guard in the middle of the hold.\n"
             << "\n"
             << "Movement:   WASD / mouse look  |  ESC quit\n"
             << "Flashlight: F   on/off\n"
@@ -181,10 +176,11 @@ class RoomsWindow : public Window {
     // The player's body, for the mirror and doorways (hidden from the
     // player's own view). The camera is the centre of a physics sphere of
     // radius 0.55 x its spawn height, resting on a floor collider 0.1 thick.
-    avatar_ = std::make_unique<PlayerAvatar>(*scene_, camera_,
-                                             cameraPos.y * 0.55f + 0.1f);
-
-    addSoldier();
+    // It's the soldier when his model is there.
+    const float eyeHeight = cameraPos.y * 0.55f + 0.1f;
+    soldier_ = SoldierAvatar::create(*scene_, camera_, eyeHeight);
+    if (!soldier_)
+      avatar_ = std::make_unique<PlayerAvatar>(*scene_, camera_, eyeHeight);
   }
 
   void setCapture(const ScriptedCapture::Plan &plan) { capture_.emplace(plan); }
@@ -196,6 +192,7 @@ class RoomsWindow : public Window {
     }
     Window::process();
     walkThroughDoorways();
+    if (soldier_) soldier_->update(m_deltaTime);
     if (avatar_) avatar_->update(m_deltaTime);
   }
 
@@ -230,10 +227,11 @@ class RoomsWindow : public Window {
         case KEY_R: togglePortalRendererEnabled(); return;
         case KEY_F: setFlashlight(!flashlightOn_); return;
         case KEY_B:
-          if (avatar_) {
-            avatar_->setVisible(!avatar_->isVisible());
-            OMEGA_LOG_INFO("rooms-demo", "Player body {}",
-                           avatar_->isVisible() ? "shown" : "hidden");
+          if (soldier_ || avatar_) {
+            const bool show = soldier_ ? !soldier_->isVisible() : !avatar_->isVisible();
+            if (soldier_) soldier_->setVisible(show);
+            if (avatar_) avatar_->setVisible(show);
+            OMEGA_LOG_INFO("rooms-demo", "Player body {}", show ? "shown" : "hidden");
           }
           return;
         default: break;
@@ -254,106 +252,6 @@ class RoomsWindow : public Window {
       OMEGA_LOG_INFO("rooms-demo", "Flashlight {}", on ? "on" : "off");
     }
     flashlightOn_ = on;
-  }
-
-  // A soldier standing guard in the middle of the cargo hold (cells 3..5 x
-  // 3..5 of 4 m, so its centre is at 16, 16), facing the entry corridor and
-  // in view of the hold's security camera. The model is a bought pack, kept
-  // out of git; prepare_soldier.sh copies it into Resources/models/soldier/.
-  void addSoldier() {
-    const std::string dir = ":/models/soldier/";
-    const std::string model = dir + "MS_StandingPose.FBX";
-    if (fs::instance()->data(model).size() == 0) {  // zip or disk
-      OMEGA_LOG_INFO("rooms-demo",
-                     "No soldier: run Demo/Rooms/prepare_soldier.sh to add him");
-      return;
-    }
-
-    PosedModelOptions options;
-    // His hands hold the rifle at the low ready, so drop its slung copy.
-    // The eye shells are transparent, which the core shader can't draw.
-    options.skipMeshes = {"MS_FNSCAR_HARNESSED", "MS_OuterEye_L",
-                          "MS_OuterEye_R"};
-    // The pose was saved with a grin; keep the face rig at rest, and since
-    // even that shows teeth, close the lips and let the smile drop (cm, in
-    // the rest pose: y up, z out of the face; his right is -x).
-    options.restPoseBelow = {"MS_Head"};
-    for (const char *side : {"R", "L"}) {
-      const std::string s = side;
-      const float in = s == "R" ? 1.0f : -1.0f;  // towards the middle
-      options.restPoseNudges["MS_" + s + "Lips_Bottom_Mid"] = {0.0f, 1.0f, 0.15f};
-      options.restPoseNudges["MS_" + s + "Lips_Top_Mid"] = {0.0f, -0.25f, 0.0f};
-      options.restPoseNudges["MS_" + s + "Mouth_Corner"] = {0.3f * in, -0.35f, 0.0f};
-      options.restPoseNudges["MS_" + s + "Cheek_Nasolabial"] = {0.0f, -0.3f, 0.0f};
-      options.restPoseNudges["MS_" + s + "Cheek_MID"] = {0.0f, -0.2f, 0.0f};
-      options.restPoseNudges["MS_" + s + "Cheek_IN"] = {0.0f, -0.2f, 0.0f};
-      // A slight frown and narrower eyes.
-      options.restPoseNudges["MS_" + s + "EyeBrow_IN"] = {0.1f * in, -0.3f, 0.0f};
-      options.restPoseNudges["MS_" + s + "Eyelid_Top"] = {0.0f, -0.15f, 0.0f};
-    }
-    options.restPoseNudges["MS_Lips_Bottom_Center"] = {0.0f, 1.1f, 0.15f};
-    options.restPoseNudges["MS_Lips_Top_Center"] = {0.0f, -0.25f, 0.0f};
-    // The pack has no headgear: grow a high-cut helmet from his scalp, cut
-    // above the brow and ears and lower at the back (rest pose, cm: brows
-    // at y 178, ears below 176, forehead at z 19, back of the head at
-    // z -2). The forehead's bulge arches the front edge a little.
-    options.shells = {{.sourceMesh = "MS_Head",
-                       .name = "soldier_helmet",
-                       .plane = glm::vec4(0.0f, 1.0f, -0.25f, -174.9f),
-                       .thickness = 2.0f,
-                       .color = glm::vec3(0.24f, 0.26f, 0.2f)}};
-    auto textures = [&](const std::string &part) {
-      return MaterialTextures{dir + part + "_diffuse.jpg",
-                              dir + part + "_specular.jpg"};
-    };
-    options.materialTextures = {
-        {"MS_Skin_MAT", textures("skin")},
-        {"MS_Clothing_MAT", textures("clothing")},
-        {"Accessories_MAT", textures("accessories")},
-        {"FNSCAR_MAT", textures("scar")},
-        {"BERETTA_MAT", textures("px4")},
-    };
-    auto soldier = Loader::loadModelPosed(model, options);
-    if (!soldier || soldier->meshes.empty()) {
-      OMEGA_LOG_WARN("rooms-demo", "Soldier model failed to load");
-      return;
-    }
-
-    const glm::vec3 feet(16.0f, 0.0f, 16.0f);
-    constexpr float kHeight = 1.8f;      // metres
-    constexpr float kModelHeight = 187.0f;  // the file is in centimetres
-    // He faces +Z in the file; turn him to face -X, down the entry corridor.
-    const glm::mat4 placement =
-        glm::translate(glm::mat4(1.0f), feet) *
-        glm::rotate(glm::mat4(1.0f), glm::radians(-90.0f),
-                    glm::vec3(0.0f, 1.0f, 0.0f)) *
-        glm::scale(glm::mat4(1.0f), glm::vec3(kHeight / kModelHeight));
-    for (auto &part : soldier->meshes) {
-      part->setModel(placement);
-      part->setShader(scene_->defaultShader());
-      part->physics({.isActive = false});  // drawn only; the box below collides
-    }
-
-    // An invisible static box so the player can't walk through him.
-    omega::utils::input::ObjectGenerator box;
-    box.matrix = glm::translate(glm::mat4(1.0f),
-                                feet + glm::vec3(0.0f, kHeight / 2, 0.0f)) *
-                 glm::scale(glm::mat4(1.0f), glm::vec3(0.6f, kHeight, 0.6f));
-    box.shader = scene_->defaultShader();
-    box.size = 0.5f;  // a unit cube, sized by the matrix
-    box.name = "soldier_collider";
-    if (auto collider = ObjectGenerator::box(box)) {
-      collider->visible(false);
-      collider->physics({.bodyType = omega::physics::BodyType::STATIC,
-                         .colliderType = omega::physics::ColliderType::BOX,
-                         .boundingBox = glm::vec3(0.5f)});
-      soldier->meshes.push_back(collider);
-    }
-
-    scene_->add(soldier);
-    scene_->prepare(soldier);
-    OMEGA_LOG_INFO("rooms-demo", "Soldier placed in the cargo hold ({} parts)",
-                   soldier->meshes.size() - 1);
   }
 
   void togglePipeline() {
@@ -410,7 +308,8 @@ class RoomsWindow : public Window {
   std::shared_ptr<Scene> scene_;
   std::shared_ptr<CameraFPS> camera_;
   std::map<std::string, std::shared_ptr<Portal>> portalsById_;
-  std::unique_ptr<PlayerAvatar> avatar_;
+  std::unique_ptr<SoldierAvatar> soldier_;
+  std::unique_ptr<PlayerAvatar> avatar_;  // when there's no soldier
   std::optional<ScriptedCapture> capture_;
   std::optional<glm::vec3> lastCameraPosition_;
   std::shared_ptr<Light> flashlight_;

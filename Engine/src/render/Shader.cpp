@@ -278,6 +278,44 @@ void Shader::setMat4fv(const std::string& name, glm::mat4 value,
 					 &value[0][0]);
 }
 
+void Shader::setMat4Array(const std::string& name, const glm::mat4* values,
+						  int count) {
+  if (count <= 0) return;
+  ProgramBinding bind(this->id);
+  glUniformMatrix4fv(uniformLocation(name), count, GL_FALSE, &values[0][0][0]);
+}
+
+bool Shader::copyUniform(Shader& from, const std::string& name) {
+  const GLint src = from.uniformLocation(name);
+  const GLint dst = uniformLocation(name);
+  if (src < 0 || dst < 0) return false;
+  GLint count = 0;
+  glGetProgramiv(from.id, GL_ACTIVE_UNIFORMS, &count);
+  for (GLint i = 0; i < count; ++i) {
+	char buffer[256];
+	GLsizei length = 0;
+	GLint size = 0;
+	GLenum type = 0;
+	glGetActiveUniform(from.id, static_cast<GLuint>(i), sizeof(buffer), &length,
+					   &size, &type, buffer);
+	if (name != std::string(buffer, length)) continue;
+	GLfloat f[4] = {0, 0, 0, 0};
+	GLint n[4] = {0, 0, 0, 0};
+	ProgramBinding bind(this->id);
+	switch (type) {
+	  case GL_FLOAT: glGetUniformfv(from.id, src, f); glUniform1fv(dst, 1, f); return true;
+	  case GL_FLOAT_VEC2: glGetUniformfv(from.id, src, f); glUniform2fv(dst, 1, f); return true;
+	  case GL_FLOAT_VEC3: glGetUniformfv(from.id, src, f); glUniform3fv(dst, 1, f); return true;
+	  case GL_FLOAT_VEC4: glGetUniformfv(from.id, src, f); glUniform4fv(dst, 1, f); return true;
+	  case GL_INT:
+	  case GL_BOOL:
+	  case GL_SAMPLER_2D: glGetUniformiv(from.id, src, n); glUniform1iv(dst, 1, n); return true;
+	  default: return false;
+	}
+  }
+  return false;
+}
+
 void Shader::setVec3(const std::string& name, float x, float y, float z) {
   setVec3(name, glm::vec3(x, y, z));
 }

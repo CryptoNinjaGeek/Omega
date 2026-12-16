@@ -103,6 +103,8 @@ add_library(oEngine SHARED
         include/system/TextureManager.h
 
         src/utils/Loader.cpp
+        src/utils/MeshShell.cpp
+        src/utils/MeshShell.h
         include/utils/Loader.h
 
         include/geometry/ObjectTree.h
@@ -115,6 +117,9 @@ add_library(oEngine SHARED
         include/geometry/PlayerAvatar.h
         src/geometry/PortalRenderer.cpp
         src/geometry/PlayerAvatar.cpp
+        include/geometry/SkinnedModel.h
+        src/geometry/SkinnedModel.cpp
+        include/utils/TwoBoneIK.h
         include/render/PortalFramebuffer.h
         include/utils/PortalSceneLoader.h
         src/utils/PortalSceneLoader.cpp
