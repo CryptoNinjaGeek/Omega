@@ -1,4 +1,5 @@
 #include <utils/Loader.h>
+#include "MeshShell.h"
 #include <system/FileSystem.h>
 #include <geometry/Object.h>
 #include <utils/ObjectGenerator.h>
@@ -280,127 +281,26 @@ void poseMesh(aiMesh *mesh, const std::vector<glm::mat4> &skin) {
 }
 
 // Builds a MeshShell from `mesh` while it is still in its rest pose.
-// Triangles crossing the plane are clipped to it, so the edge is clean.
 std::shared_ptr<Object> buildShell(const aiMesh *mesh,
                                    const std::vector<glm::mat4> &skin,
                                    const MeshShell &spec) {
-  if (!mesh->mNormals) return nullptr;
-
-  // A point of the shell's source surface: rest position and normal, and
-  // the skinning matrix that poses it.
-  struct Sample {
-    glm::vec3 position, normal;
-    glm::mat4 skin;
-  };
-  std::vector<Sample> samples;
-  std::vector<float> distance;  // to the plane, + = kept
-  std::map<unsigned int, unsigned int> fromVertex;
-  std::map<std::pair<unsigned int, unsigned int>, unsigned int> fromEdge;
-
-  auto vertexSample = [&](unsigned int i) {
-    if (auto it = fromVertex.find(i); it != fromVertex.end()) return it->second;
-    const glm::vec3 p = toGlm(mesh->mVertices[i]);
-    samples.push_back({p, glm::normalize(toGlm(mesh->mNormals[i])), skin[i]});
-    distance.push_back(glm::dot(glm::vec3(spec.plane), p) + spec.plane.w);
-    return fromVertex[i] = static_cast<unsigned int>(samples.size() - 1);
-  };
-  // Where the plane crosses the edge between two mesh vertices; shared by
-  // the two triangles on that edge so the clipped surface stays closed.
-  auto edgeSample = [&](unsigned int a, unsigned int b) {
-    const auto key = std::make_pair(std::min(a, b), std::max(a, b));
-    if (auto it = fromEdge.find(key); it != fromEdge.end()) return it->second;
-    const Sample sa = samples[vertexSample(key.first)];
-    const Sample sb = samples[vertexSample(key.second)];
-    const float da = distance[fromVertex[key.first]];
-    const float db = distance[fromVertex[key.second]];
-    const float t = da / (da - db);
-    samples.push_back({glm::mix(sa.position, sb.position, t),
-                       glm::normalize(glm::mix(sa.normal, sb.normal, t)),
-                       sa.skin * (1.0f - t) + sb.skin * t});
-    distance.push_back(0.0f);
-    return fromEdge[key] = static_cast<unsigned int>(samples.size() - 1);
-  };
-
-  // The kept surface, as triangles of samples (winding kept).
-  std::vector<std::array<unsigned int, 3>> triangles;
-  for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
-    const aiFace &face = mesh->mFaces[f];
-    if (face.mNumIndices != 3) continue;
-    const unsigned int *t = face.mIndices;
-    bool in[3];
-    int kept = 0;
-    for (int k = 0; k < 3; ++k) {
-      in[k] = distance[vertexSample(t[k])] > 0.0f;
-      kept += in[k];
-    }
-    if (kept == 0) continue;
-    // Walk the triangle's edges, keeping inside corners and crossings.
-    std::vector<unsigned int> polygon;
-    for (int k = 0; k < 3; ++k) {
-      const int n = (k + 1) % 3;
-      if (in[k]) polygon.push_back(vertexSample(t[k]));
-      if (in[k] != in[n]) polygon.push_back(edgeSample(t[k], t[n]));
-    }
-    for (size_t k = 1; k + 1 < polygon.size(); ++k)
-      triangles.push_back({polygon[0], polygon[k], polygon[k + 1]});
-  }
-  if (triangles.empty()) return nullptr;
+  const auto shell = detail::buildShellGeometry(mesh, spec);
+  if (shell.indices.empty()) return nullptr;
 
   std::vector<Vertex> vertices;
-  std::vector<unsigned int> indices;
-  std::map<unsigned int, unsigned int> outer, inner;  // sample -> vertex
-  auto add = [&](unsigned int s, bool out) {
-    auto &table = out ? outer : inner;
-    if (auto it = table.find(s); it != table.end()) return it->second;
-    const Sample &sample = samples[s];
-    const glm::vec3 rest =
-        sample.position + (out ? spec.thickness : 0.0f) * sample.normal;
+  vertices.reserve(shell.vertices.size());
+  for (const auto &s : shell.vertices) {
+    const glm::mat4 m = skin[s.a] * (1.0f - s.t) + skin[s.b] * s.t;
     Vertex v{};
-    v.position = transformPoint(sample.skin, rest);
-    v.normal = transformDirection(
-        glm::transpose(glm::inverse(glm::mat3(sample.skin))), sample.normal);
+    v.position = transformPoint(m, s.position);
+    v.normal = transformDirection(glm::transpose(glm::inverse(glm::mat3(m))),
+                                  s.normal);
     v.uv = glm::vec2(0.5f);
     vertices.push_back(v);
-    return table[s] = static_cast<unsigned int>(vertices.size() - 1);
-  };
-
-  // The surface pushed out; count edges to find the rim.
-  std::map<std::pair<unsigned int, unsigned int>, int> edgeUse;
-  for (const auto &tri : triangles) {
-    for (int k = 0; k < 3; ++k) {
-      indices.push_back(add(tri[k], true));
-      const unsigned int a = tri[k], b = tri[(k + 1) % 3];
-      edgeUse[{std::min(a, b), std::max(a, b)}]++;
-    }
-  }
-
-  glm::vec3 centre(0.0f);
-  for (const auto &v : vertices) centre += v.position;
-  centre /= static_cast<float>(vertices.size());
-
-  // Close the rim with a band from the shell down to the source surface,
-  // facing away from the shell (back faces are culled).
-  for (const auto &tri : triangles) {
-    for (int k = 0; k < 3; ++k) {
-      const unsigned int a = tri[k], b = tri[(k + 1) % 3];
-      if (edgeUse[{std::min(a, b), std::max(a, b)}] != 1) continue;
-      const unsigned int oa = add(a, true), ob = add(b, true);
-      const unsigned int ia = add(a, false), ib = add(b, false);
-      const glm::vec3 pa = vertices[oa].position, pb = vertices[ob].position,
-                      qa = vertices[ia].position;
-      glm::vec3 n = glm::cross(pb - pa, qa - pa);
-      const bool flip = glm::dot(n, 0.5f * (pa + pb) - centre) < 0.0f;
-      if (glm::length(n) > 1e-8f) n = glm::normalize(flip ? -n : n);
-      for (unsigned int i : flip ? std::initializer_list<unsigned int>{oa, ib, ob, oa, ia, ib}
-                                 : std::initializer_list<unsigned int>{oa, ob, ib, oa, ib, ia})
-        indices.push_back(i);
-      // The band's lower corners carry its normal, for flat-ish shading.
-      for (unsigned int i : {ia, ib}) vertices[i].normal = n;
-    }
   }
 
   auto object = omega::utils::ObjectGenerator::mesh(
-      {.vertices = vertices, .indices = indices, .name = spec.name});
+      {.vertices = vertices, .indices = shell.indices, .name = spec.name});
   if (object) {
     object->setTextures({omega::render::Texture::defaultWhite()});
     omega::render::Material m;

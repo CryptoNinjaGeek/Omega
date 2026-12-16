@@ -76,6 +76,12 @@ public:
   void setVec3(const std::string& name, glm::vec3 value);
   void setVec4(const std::string& name, glm::vec4 value);
   void setMat4fv(const std::string& name, glm::mat4 value, bool transpose = false);
+  // A `uniform mat4 name[N]` array, from its first element.
+  void setMat4Array(const std::string& name, const glm::mat4* values, int count);
+  // Copies the current value of a float/int scalar or vector uniform from
+  // `from` (e.g. a scene's ambient and fog onto a second shader that shares
+  // its fragment stage). False if either program lacks it.
+  bool copyUniform(Shader& from, const std::string& name);
 
   void setVec4(const std::string& name, float x, float y, float z, float w);
   void setVec3(const std::string& name, float x, float y, float z);

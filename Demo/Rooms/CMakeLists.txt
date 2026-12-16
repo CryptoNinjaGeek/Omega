@@ -7,7 +7,7 @@ project(Rooms
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-add_executable(Rooms main.cpp)
+add_executable(Rooms main.cpp SoldierAvatar.cpp SoldierAvatar.h)
 
 
 set_target_properties(Rooms PROPERTIES

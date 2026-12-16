@@ -17,6 +17,7 @@ out="$here/../Resources/models/soldier"
 mkdir -p "$out"
 
 cp "$src/MS_StandingPose.FBX" "$out/MS_StandingPose.FBX"
+cp "$src/WalkAnimation.FBX" "$out/WalkAnimation.FBX"  # his walk cycle
 
 # <output name> <source TGA, relative to the pack> <longest side>
 convert() {
