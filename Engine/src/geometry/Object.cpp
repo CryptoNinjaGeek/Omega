@@ -3,6 +3,8 @@
 //
 #include "geometry/Object.h"
 #include <render/Camera.h>
+#include <render/LightSelection.h>
+#include <render/PointLight.h>
 #include <render/Shader.h>
 #include <render/Texture.h>
 #include <system/Log.h>
@@ -31,6 +33,42 @@ Object::Object(unsigned int vao, unsigned int vbo, unsigned int cnt,
 }
 
 Object::Object() : Entity() { model_ = glm::mat4(1.0f); }
+
+void Object::setupLights() {
+  shader_->resetCounters();
+  shader_->turnOffLights();
+
+  // Point lights compete for the shader's slots: give this object the
+  // nearest ones that may light it and can reach it.
+  std::vector<render::PointLight*> points;
+  std::vector<render::LightCandidate> candidates;
+  for (const auto& light : lights_) {
+    if (light->type() != interface::LightType::POINT) {
+      light->setup(shader_);
+      continue;
+    }
+    if (pointLightsLimited_ &&
+        std::find(allowedPointLights_.begin(), allowedPointLights_.end(),
+                  light.get()) == allowedPointLights_.end()) {
+      continue;
+    }
+    auto* point = static_cast<render::PointLight*>(light.get());
+    points.push_back(point);
+    candidates.push_back({point->position(), point->range()});
+  }
+  if (points.empty()) return;
+
+  glm::vec3 centre = entityPosition();
+  float radius = 0.0f;
+  if (const auto sphere = worldBoundingSphere()) {
+    centre = sphere->center;
+    radius = sphere->radius;
+  }
+  const auto chosen = render::selectNearestLights(
+      candidates, centre, radius,
+      static_cast<std::size_t>(render::Shader::maxPointLights()));
+  for (auto i : chosen) points[i]->setup(shader_);
+}
 
 void Object::render(std::shared_ptr<render::Camera> camera) {
   if (!visible_) return;
@@ -85,11 +123,7 @@ void Object::render(std::shared_ptr<render::Camera> camera) {
       textures_.at(no)->activate(no);
   }
 
-  shader_->resetCounters();
-  shader_->turnOffLights();
-  for (auto light : lights_) {
-    light->setup(shader_);
-  }
+  setupLights();
 
   shader_->use();
 

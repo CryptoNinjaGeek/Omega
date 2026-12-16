@@ -84,6 +84,13 @@ public:
   void affectedByLights(std::vector<std::shared_ptr<interface::Light>> lights) {
 	lights_ = lights;
   }
+  // Only these point lights may light this object (e.g. the lamps in its
+  // own corridor, not the one behind the wall: lights cast no shadows).
+  // Other light types are unaffected. Survives affectedByLights().
+  void limitPointLights(std::vector<const interface::Light*> allowed) {
+	allowedPointLights_ = std::move(allowed);
+	pointLightsLimited_ = true;
+  }
 
   glm::vec3 entityPosition() { return glm::vec3(model_[3]); }
 
@@ -168,7 +175,13 @@ protected:
   std::shared_ptr<render::Shader> shader_;
   std::vector<std::shared_ptr<render::Texture>> textures_;
   std::vector<std::shared_ptr<interface::Light>> lights_;
+  std::vector<const interface::Light*> allowedPointLights_;
+  bool pointLightsLimited_{false};
   std::optional<BoundingSphere> boundingSphere_{};
+
+  // Set up the lights for drawing: every non-point light, plus the point
+  // lights nearest this object that are allowed and in range.
+  void setupLights();
 };
 }  // namespace geometry
 }  // namespace omega

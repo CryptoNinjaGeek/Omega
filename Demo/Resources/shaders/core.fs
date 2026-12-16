@@ -26,6 +26,7 @@ struct PointLight {
     float constant;
     float linear;
     float quadratic;
+    float range;        // > 0: fade smoothly to nothing at this distance
 
     vec3 ambient;
     vec3 diffuse;
@@ -51,7 +52,7 @@ struct SpotLight {
     int on;
 };
 
-#define NR_POINT_LIGHTS 4
+#define NR_POINT_LIGHTS 8
 #define NR_SPOT_LIGHTS 4
 #define NR_DIR_LIGHTS 4
 
@@ -65,6 +66,10 @@ uniform PointLight pointLights[NR_POINT_LIGHTS];
 uniform SpotLight spotLight[NR_SPOT_LIGHTS];
 uniform Material material;
 uniform vec4 ambient;
+
+// Distance fog: 0 density (the default) turns it off.
+uniform vec3 fogColor;
+uniform float fogDensity;
 
 
 // function prototypes
@@ -106,6 +111,14 @@ void main()
         if(spotLight[i].on == 1){
             result += CalcSpotLight(spotLight[i], norm, FragPos, viewDir);
         }
+    }
+
+    // Fog swallows distant surfaces; viewPos is the (portal) camera, so a
+    // view through a doorway fogs by the distance through it.
+    if (fogDensity > 0.0) {
+        float d = length(viewPos - FragPos);
+        float visibility = exp(-pow(fogDensity * d, 1.6));
+        result.rgb = mix(fogColor, result.rgb, visibility);
     }
 
     // Apply material opacity to final color
@@ -157,6 +170,13 @@ vec4 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir)
     // attenuation
     float distance = length(light.position - fragPos);
     float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
+    if (light.range > 0.0) {
+        // Windowed falloff: objects past the range don't get this light at
+        // all, so it must be zero there to avoid a visible seam.
+        float x = clamp(distance / light.range, 0.0, 1.0);
+        float window = 1.0 - x * x * x * x;
+        attenuation *= window * window;
+    }
     // combine results
     vec4 texColor = texture(material.diffuse, TexCoords);
     vec4 specTexColor = texture(material.specular, TexCoords);

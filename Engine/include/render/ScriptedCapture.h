@@ -18,7 +18,9 @@ class Camera;
  * settling frames.
  *
  * Command line (see parseArg): --capture out.tga [--pose x,y,z,yaw,pitch]
- * [--walk seconds].
+ * [--walk seconds] [--frames N [--interval seconds]]. With --frames, N
+ * frames are saved `interval` seconds apart (out_000.tga, out_001.tga ...),
+ * e.g. to make a clip of blinking lights.
  *
  * Per frame: update() before movement is applied; time the scene render
  * with beginRender()/endRender(); then finishFrame() after the frame is
@@ -33,6 +35,8 @@ class OMEGA_EXPORT ScriptedCapture {
     float yaw{-90.0f};
     float pitch{0.0f};
     float walkSeconds{0.0f};
+    int frames{1};
+    float intervalSeconds{0.1f};
   };
 
   /// If argv[i] is one of the capture flags, read it (and its value,
@@ -54,11 +58,13 @@ class OMEGA_EXPORT ScriptedCapture {
   bool finishFrame(const Camera& camera, const std::string& logTag);
 
  private:
-  void saveFrame() const;
+  void saveFrame(const std::string& path) const;
+  std::string framePath() const;
 
   Plan plan_;
   bool posed_{false};
   bool saveNow_{false};
+  int saved_{0};
   float elapsed_{0.0f};
   bool timing_{false};
   std::chrono::steady_clock::time_point renderStart_;

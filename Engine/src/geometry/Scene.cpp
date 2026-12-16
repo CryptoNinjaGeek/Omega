@@ -1,3 +1,4 @@
+#include <render/LightAnimation.h>
 #include <string>
 #include <sstream>
 #include <map>
@@ -346,6 +347,7 @@ auto Scene::scale(float scale) -> void {
 }
 
 auto Scene::process(float deltaTime) -> void {
+  render::advanceLightClock(deltaTime);  // blinking lights
   if (debug_) {
 	reactphysics3d::DebugRenderer &debugRenderer = physics_world_->getDebugRenderer();
 

@@ -26,6 +26,7 @@ Run from anywhere; writes rooms_scene.json next to this file.
 
 import json
 import random
+import zlib
 from pathlib import Path
 
 # ---------------------------------------------------------------- constants
@@ -47,6 +48,35 @@ PORTAL_INSET = 0.1            # portal sits this far in front of its wall
 # repeats its texture every 2 units; stretching V by 2 maps one panel onto
 # a 2 x 4 tile, so a 4 x 4 wall shows two panels side by side.
 TALL_UV = [1.0, 0.5]
+# The damaged wall texture is two panels wide (512x512): spread it once
+# over the whole 4 x 4 wall.
+WIDE_UV = [0.5, 0.5]
+
+# Lighting. The ambient level is near black and fog swallows the distance,
+# so what you see is what the station's own lights (and your flashlight)
+# reach. Each surface lists the lights allowed to light it: the ones in its
+# own corridor and connected cells nearby, so light never leaks through a
+# wall (the engine has no shadows).
+AMBIENT = [0.07, 0.075, 0.08, 1.0]
+FOG = {"color": [0.006, 0.008, 0.01], "density": 0.075}
+LIGHT_Y = HEIGHT - 0.4            # lamps hang just under the ceiling
+LIGHT_REACH = 2                   # cells (through openings) a lamp reaches
+
+# kind: colour, strength, range, attenuation (linear, quadratic), pattern
+LIGHT_KINDS = {
+    "work":    ([0.78, 0.9, 0.84], 3.0, 7.0, (0.15, 0.12), None),
+    "failing": ([0.78, 0.9, 0.84], 3.0, 7.0, (0.15, 0.12),
+                {"pattern": "flicker", "rate": 0.5, "min": 0.04}),
+    "damaged": ([1.0, 0.52, 0.22], 3.2, 6.0, (0.2, 0.18),
+                {"pattern": "dying", "rate": 1.1, "min": 0.03}),
+    "alarm":   ([1.0, 0.07, 0.04], 3.2, 8.0, (0.12, 0.08),
+                {"pattern": "pulse", "rate": 0.45, "min": 0.05}),
+    "beacon":  ([1.0, 0.55, 0.1], 3.0, 6.5, (0.18, 0.15),
+                {"pattern": "pulse", "rate": 0.9, "min": 0.15}),
+    "strobe":  ([0.85, 0.92, 1.0], 4.0, 7.5, (0.15, 0.12),
+                {"pattern": "strobe", "rate": 0.6, "min": 0.0}),
+    "screen":  ([0.25, 1.0, 0.4], 1.2, 3.5, (0.3, 0.45), None),
+}
 
 HOLD = {(c, r) for c in range(3, 6) for r in range(3, 6)}
 ENTRY = [(0, 4), (1, 4), (2, 4)]           # straight corridor into the hold
@@ -59,6 +89,8 @@ TEXTURES = {
     "wall":        T + "wall_padded.png",
     "wall_pipes":  T + "wall_pipes.png",
     "wall_hazard": T + "wall_hazard.png",
+    "wall_damaged": T + "wall_damaged.png",
+    "ceil_dead":   T + "ceiling_dead.png",
     "floor":       T + "floor_grate.png",
     "floor_hold":  T + "floor_plate.png",
     "ceil_light":  T + "ceiling_light.png",
@@ -262,19 +294,18 @@ def inward(side):
 
 
 # ------------------------------------------------------------------ shells
-def cell_surfaces(cell, open_edges, wall_tex, floor_tex):
+def cell_surfaces(cell, open_edges, wall_tex, floor_tex, ceiling_tex):
     c, row = cell
     cx, cz = centre(cell)
     name = f"c{c}{row}"
     sides = open_sides(cell, open_edges)
     objs = [plane(f"{name}_floor", [cx, 0.0, cz], None, CELL / 2, floor_tex)]
-    # Ceiling: alternate light strips and access hatches; turn the strip to
-    # run along the corridor.
-    light = (c + row) % 2 == 0 or cell in HOLD
+    # Ceiling: a light strip where a lamp works, a dead one or a hatch
+    # elsewhere; turn the strip to run along the corridor.
     along_x = set(sides) <= {"E", "W"} and sides
     objs.append(plane(f"{name}_ceiling", [cx, HEIGHT, cz],
                       [180.0, 90.0 if along_x else 0.0, 0.0], CELL / 2,
-                      "ceil_light" if light else "ceil_hatch", uv=TALL_UV))
+                      ceiling_tex(cell), uv=TALL_UV))
     for side in "NSEW":
         if side in sides:
             continue
@@ -282,7 +313,8 @@ def cell_surfaces(cell, open_edges, wall_tex, floor_tex):
         objs.append(plane(f"{name}_wall_{side}",
                           on_wall(cell, side, 0.0, HEIGHT / 2, 0.0),
                           [90.0, 0.0, yaw], CELL / 2, wall_tex(cell, side),
-                          uv=TALL_UV))
+                          uv=WIDE_UV if wall_tex(cell, side) == "wall_damaged"
+                          else TALL_UV))
     return objs
 
 
@@ -508,6 +540,100 @@ def hold_cargo(rng):
     return objs
 
 
+# ---------------------------------------------------------------- lighting
+def plan_lights(rng, open_edges, wash, monitor_cell):
+    """Place the station's lamps. Returns (lights, damaged) where lights is a
+    list of (id, kind, cell, position) and damaged maps a cell to the wall
+    side that is torn open."""
+    cells = [(c, row) for row in range(ROWS) for c in range(COLS)]
+    lights = []
+    damaged = {}
+    taken = set()
+
+    def add(kind, cell, pos=None):
+        if pos is None:
+            cx, cz = centre(cell)
+            pos = [cx, LIGHT_Y, cz]
+        lights.append((f"{kind}_{len(lights)}", kind, cell, pos))
+        taken.add(cell)
+
+    # The entry corridor: you start in the dark, the monitor glows green,
+    # and the lamp beyond it is failing.
+    add("screen", monitor_cell, on_wall(monitor_cell, "N", 0.0, 2.2, 0.6))
+    add("failing", ENTRY[2])
+    # Airlock beacons
+    for cell in (AIRLOCK_1, AIRLOCK_2):
+        add("beacon", cell)
+    # The hold: two working lamps, one failing, a red alarm over it all.
+    add("work", (3, 3)); add("work", (5, 5)); add("failing", (5, 3))
+    add("alarm", (4, 4))
+    # The washroom strobes.
+    add("strobe", wash)
+
+    free = [c for c in cells if c not in taken and c not in HOLD
+            and c not in ENTRY]
+    junctions = [c for c in free if len(open_sides(c, open_edges)) >= 3]
+    for cell in rng.sample(junctions, min(3, len(junctions))):
+        add("alarm", cell)
+    # Damaged spots: a torn wall with a sputtering light in front of it.
+    corridors = [c for c in free if c not in taken
+                 and len(open_sides(c, open_edges)) <= 2]
+    for cell in rng.sample(corridors, 5):
+        side = rng.choice([s for s in "NSEW"
+                           if s not in open_sides(cell, open_edges)])
+        damaged[cell] = side
+        add("damaged", cell, on_wall(cell, side, 0.0, 2.6, 0.7))
+    # Ordinary corridor lamps, some failing, leaving dark stretches.
+    rest = [c for c in free if c not in taken]
+    for cell in rng.sample(rest, len(rest) * 3 // 10):
+        add("failing" if rng.random() < 0.45 else "work", cell)
+    return lights, damaged
+
+
+def light_json(lid, kind, pos):
+    colour, strength, reach, (lin, quad), anim = LIGHT_KINDS[kind]
+    light = {
+        "id": lid,
+        "type": "point",
+        "position": r(pos),
+        "ambient": r([c * 0.06 for c in colour]),
+        "diffuse": r([c * strength for c in colour]),
+        "specular": r([c * 0.5 for c in colour]),
+        "constant": 1.0,
+        "linear": lin,
+        "quadratic": quad,
+        "range": reach,
+    }
+    if anim:
+        light["animation"] = dict(anim, seed=zlib.crc32(lid.encode()) % 9973)
+    return light
+
+
+def reachable_cells(cell, open_edges, depth):
+    """Cells within `depth` steps through openings (the hold counts as one
+    room: its cells are all mutually reachable)."""
+    seen = {cell}
+    frontier = [cell]
+    for _ in range(depth):
+        nxt = []
+        for c in frontier:
+            for side in open_sides(c, open_edges):
+                n = neighbour(c, side)
+                if in_grid(n) and n not in seen:
+                    seen.add(n)
+                    nxt.append(n)
+        frontier = nxt
+    if cell in HOLD or seen & HOLD:
+        seen |= HOLD
+    return seen
+
+
+def cell_of(position):
+    c = min(COLS - 1, max(0, round(position[0] / CELL)))
+    row = min(ROWS - 1, max(0, round(position[2] / CELL)))
+    return (c, row)
+
+
 # ------------------------------------------------------------------- build
 def build():
     rng = random.Random(SEED)
@@ -528,16 +654,30 @@ def build():
         edge(AIRLOCK_2, "E"): (AIRLOCK_2, "E"),
     }
 
+    lights, damaged = plan_lights(rng, open_edges, wash, ENTRY[1])
+    lamp_kind = {cell: kind for (_, kind, cell, _) in lights
+                 if kind in ("work", "failing", "alarm", "strobe", "beacon")}
+
     def wall_tex(cell, side):
+        if damaged.get(cell) == side:
+            return "wall_damaged"
         if cell in (AIRLOCK_1, AIRLOCK_2) or cell in HOLD:
             return "wall_hazard" if cell not in HOLD else "wall_pipes"
         h = (cell[0] * 7 + cell[1] * 13 + "NSEW".index(side) * 5) % 5
         return "wall_pipes" if h == 0 else "wall"
 
+    def ceiling_tex(cell):
+        if lamp_kind.get(cell) in ("work", "failing", "strobe"):
+            return "ceil_light"
+        if cell in damaged or (cell[0] * 5 + cell[1] * 3) % 3 == 0:
+            return "ceil_dead"
+        return "ceil_hatch"
+
     objects = []
     for cell in cells:
         objects += cell_surfaces(cell, open_edges, wall_tex,
-                                 "floor_hold" if cell in HOLD else "floor")
+                                 "floor_hold" if cell in HOLD else "floor",
+                                 ceiling_tex)
     objects += wall_colliders(open_edges, doors)
 
     portals = []
@@ -583,6 +723,21 @@ def build():
                                  on_wall(cell, end, lateral, 1.75, 0.65),
                                  0.55, rng.choice(kinds)))
 
+    # Every visible surface lists the lamps that may light it.
+    by_cell = {}
+    for lid, _, cell, _ in lights:
+        by_cell.setdefault(cell, []).append(lid)
+    allowed = {}
+    for cell in cells:
+        ids = []
+        for c in sorted(reachable_cells(cell, open_edges, LIGHT_REACH)):
+            ids += by_cell.get(c, [])
+        allowed[cell] = ids
+    for obj in objects:
+        if obj.get("visible", True) is False:
+            continue
+        obj["lights"] = allowed[cell_of(obj["position"])]
+
     sx_w, sz_w = centre(START)
     return {
         "version": "1.0",
@@ -595,14 +750,21 @@ def build():
                 "end of the entry corridor; its monitor shows a camera in "
                 "the hold. airlock_1 (north-west) <-> airlock_2 "
                 "(south-east) is a doorway pair across the station; "
-                "wash_mirror is in the dead end farthest from the start."
+                "wash_mirror is in the dead end farthest from the start. "
+                "Lighting: near-black ambient and fog; point lights with a "
+                "range and blink patterns (work, failing, damaged, alarm, "
+                "beacon, strobe, screen); every surface lists the lights "
+                "of its own and nearby connected cells in \"lights\"."
             ),
             "camera": {
                 "position": [sx_w - 0.5, CAM_Y, sz_w],
                 "yaw": 0.0,
                 "pitch": 0.0,
             },
-            "ambient": [0.5, 0.52, 0.5, 1.0],
+            "ambient": AMBIENT,
+            "fog": FOG,
+            "lights": [light_json(lid, kind, pos)
+                       for lid, kind, _, pos in lights],
             "textures": {name: {"file": f, "type": "diffuse"}
                          for name, f in TEXTURES.items()},
             "materials": {"default": {"shininess": 24.0}},

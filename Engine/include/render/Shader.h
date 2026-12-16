@@ -87,6 +87,8 @@ public:
   }
 
   auto getLightNumber(interface::LightType) -> int;
+  // Point-light slots in the core shader; objects take the nearest ones.
+  static int maxPointLights();
   auto turnOffLights() -> void;
 
   static std::shared_ptr<Shader> fromString(const int versionMajor,

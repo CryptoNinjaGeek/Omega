@@ -11,10 +11,12 @@ void PointLight::setup(std::shared_ptr<render::Shader> shader) {
     return;
   }
   auto no = std::to_string(point_no);
+  const float level = animation_.level(lightClockSeconds());
   shader->setVec3("pointLights[" + no + "].position", position_);
-  shader->setVec3("pointLights[" + no + "].ambient", ambient_);
-  shader->setVec3("pointLights[" + no + "].diffuse", diffuse_);
-  shader->setVec3("pointLights[" + no + "].specular", specular_);
+  shader->setVec3("pointLights[" + no + "].ambient", ambient_ * level);
+  shader->setVec3("pointLights[" + no + "].diffuse", diffuse_ * level);
+  shader->setVec3("pointLights[" + no + "].specular", specular_ * level);
+  shader->setFloat("pointLights[" + no + "].range", range_);
   shader->setFloat("pointLights[" + no + "].constant", constant_);
   shader->setFloat("pointLights[" + no + "].linear", linear_);
   shader->setFloat("pointLights[" + no + "].quadratic", quadratic_);
